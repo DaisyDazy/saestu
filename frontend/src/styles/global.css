@@ -1,0 +1,91 @@
+:root {
+  /* Colors - Primary */
+  --color-primary-900: #00359E;
+  --color-primary-800: #0040C1;
+  --color-primary-700: #004EEB;
+  --color-primary-400: #528BFF;
+  --color-primary-100: #D1E0FF;
+  --color-primary-50: #EFF4FF;
+  --color-primary-25: #F5F8FF;
+
+  /* Colors - Neutral */
+  --color-neutral-900: #121926;
+  --color-neutral-800: #202939;
+  --color-neutral-600: #4B5565;
+  --color-neutral-500: #697586;
+  --color-neutral-200: #E3E8EF;
+  --color-neutral-100: #EEF2F6;
+  --color-neutral-50: #F8FAFC;
+  --color-neutral-25: #FCFCFD;
+
+  /* Colors - Success */
+  --color-success-700: #087443;
+  --color-success-100: #D3F8DF;
+
+  /* Colors - Warning */
+  --color-warning-700: #7F7200;
+  --color-warning-100: #FFF9B5;
+
+  /* Colors - Error */
+  --color-error-900: #7A271A;
+  --color-error-700: #B42318;
+  --color-error-200: #FECDCA;
+  --color-error-100: #FEE4E2;
+  --color-error-50: #FEF3F2;
+
+  /* Colors - Grayscale */
+  --color-gray-04: #A1A1AA;
+  --color-gray-03: #D4D4D8;
+
+  /* Colors - Base */
+  --color-white: #FFFFFF;
+
+  /* Typography */
+  --font-family: 'Plus Jakarta Sans', sans-serif;
+
+  /* Spacing */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 12px;
+  --spacing-lg: 16px;
+  --spacing-xl: 20px;
+  --spacing-2xl: 28px;
+
+  /* Border Radius */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 99px;
+
+  /* Shadows */
+  --shadow-xs: 0px 1px 2px 0px rgba(16, 24, 40, 0.05);
+  --shadow-s1: 0px 1px 1px rgba(16, 24, 40, 0.05);
+
+  /* Layout */
+  --sidebar-width: 248px;
+  --header-height: 80px;
+  --content-width: 1112px;
+
+  /* Transitions */
+  --transition-fast: 150ms ease;
+  --transition-base: 200ms ease;
+  --transition-slow: 300ms ease;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-family);
+  background: var(--color-neutral-50);
+  color: var(--color-neutral-900);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  min-height: 100vh;
+}

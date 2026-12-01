@@ -1,0 +1,276 @@
+.dashboard {
+  max-width: var(--content-width);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+/* Stats Row */
+.statsRow {
+  display: grid;
+  grid-template-columns: 397px 306px 306px;
+  gap: 28px;
+}
+
+/* Gradient Card */
+.gradientCard {
+  background: linear-gradient(251.34deg, #0055FF 0.46%, #001B51 100%);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  filter: drop-shadow(0px 1px 1px rgba(16, 24, 40, 0.05));
+  color: white;
+}
+
+.cardContent {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cardTitle {
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+.percentage {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 36px;
+  color: var(--color-neutral-25);
+}
+
+.progressBar {
+  width: 100%;
+  height: 8px;
+  background: var(--color-neutral-25);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  background: var(--color-primary-400);
+  border-radius: var(--radius-full);
+  transition: width 0.3s ease;
+}
+
+.summary {
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--color-neutral-25);
+  text-align: right;
+}
+
+.summary .bold {
+  font-weight: 700;
+  color: var(--color-primary-25);
+}
+
+/* Stats Card */
+.statsCard {
+  background: var(--color-white);
+  border: 1px solid var(--color-neutral-100);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  display: flex;
+  justify-content: space-between;
+  filter: drop-shadow(0px 1px 1px rgba(16, 24, 40, 0.05));
+}
+
+.statsContent {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.statsInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--color-neutral-100);
+}
+
+.statsTitle {
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--color-neutral-900);
+}
+
+.statsValue {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bigNumber {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 51px;
+  color: var(--color-neutral-900);
+}
+
+.statsDesc {
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--color-neutral-500);
+}
+
+.statsLink {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--color-primary-700);
+  text-decoration: none;
+  transition: opacity var(--transition-base);
+}
+
+.statsLink:hover {
+  opacity: 0.8;
+}
+
+.iconButton {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: var(--shadow-xs);
+}
+
+/* Measurement Section */
+.measurementSection {
+  background: var(--color-white);
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--radius-md);
+  padding: 20px 16px;
+  max-width: 727px;
+}
+
+.sectionHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-neutral-100);
+  margin-bottom: 20px;
+}
+
+.sectionTitle {
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--color-neutral-900);
+}
+
+.viewAll {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--color-primary-700);
+  text-decoration: none;
+  transition: opacity var(--transition-base);
+}
+
+.viewAll:hover {
+  opacity: 0.8;
+}
+
+/* Measurement List */
+.measurementList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.measurementItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: var(--color-neutral-50);
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+}
+
+.nameColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 200px;
+}
+
+.childName {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 24px;
+  color: var(--color-neutral-800);
+}
+
+.childNik {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--color-neutral-600);
+}
+
+.genderBadge {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px 4px 4px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  line-height: 21px;
+}
+
+.genderIcon {
+  width: 21px;
+  height: 21px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.parentName {
+  width: 90px;
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--color-neutral-900);
+}
+
+.measurements {
+  width: 105px;
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--color-neutral-900);
+}
+
+.statusBadge {
+  padding: 2px 8px;
+  border-radius: var(--radius-lg);
+  font-size: 14px;
+  line-height: 21px;
+  text-align: center;
+  min-width: 64px;
+}
+
+@media (max-width: 1200px) {
+  .statsRow {
+    grid-template-columns: 1fr;
+  }
+}
