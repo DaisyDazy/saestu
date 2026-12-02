@@ -4,20 +4,18 @@ import numpy as np
 import base64
 from flask import Flask, request, jsonify, render_template_string
 from flask_cors import CORS
-import mediapipe as mp
-from mediapipe.tasks import python
-from mediapipe.tasks.python import vision
+from pathlib import Path
+
+# Import v3 modules for hybrid estimation
+from aruco_calibration import detect_aruco_ppm
+from estimate_contour_v3 import estimate_contour_pca
+from estimate_mediapipe_v3 import estimate_mediapipe_corrected
+from ensemble_fusion import fuse_methods
 
 app = Flask(__name__)
 CORS(app)
 
-MODEL_PATH = "pose_landmarker.task"
-base_options = python.BaseOptions(model_asset_path=MODEL_PATH)
-options = vision.PoseLandmarkerOptions(
-    base_options=base_options,
-    output_segmentation_masks=False
-)
-detector = vision.PoseLandmarker.create_from_options(options)
+MODEL_PATH = "pose_landmarker_full.task"
 
 HTML_TEMPLATE = """
 <!DOCTYPE html>
@@ -332,127 +330,107 @@ HTML_TEMPLATE = """
 """
 
 def process_pose(img_bgr, real_world_max_dimension_meters=1.0):
-    h, w, _ = img_bgr.shape
-    max_dim_px = max(h, w)
-    meters_per_pixel = real_world_max_dimension_meters / max_dim_px
-    cm_per_pixel = meters_per_pixel * 100.0
-
-    # Convert BGR to RGB for MP
-    img_rgb = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)
-    mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=img_rgb)
-    detection_result = detector.detect(mp_image)
-
-    if not detection_result.pose_landmarks:
-        return None
-
-    landmarks = detection_result.pose_landmarks[0]
-
-    def pt(idx):
-        lm = landmarks[idx]
-        return np.array([lm.x * w, lm.y * h])
-
-    nose = pt(0)
-    left_ear = pt(7)
-    right_ear = pt(8)
-    mid_ear = (left_ear + right_ear) / 2.0
-    ear_nose_dist = np.linalg.norm(nose - mid_ear)
-
-    left_shoulder = pt(11)
-    right_shoulder = pt(12)
-    mid_shoulder = (left_shoulder + right_shoulder) / 2.0
-
-    up_vector = nose - mid_shoulder
-    up_dist = np.linalg.norm(up_vector)
-    up_unit = up_vector / (up_dist + 1e-6)
-    head_top = nose + up_unit * (max(ear_nose_dist * 2.2, up_dist * 0.42))
-
-    left_hip = pt(23)
-    right_hip = pt(24)
-    mid_hip = (left_hip + right_hip) / 2.0
-
-    left_knee = pt(25)
-    right_knee = pt(26)
-    left_ankle = pt(27)
-    right_ankle = pt(28)
-    left_heel = pt(29)
-    right_heel = pt(30)
-
-    seg_head_torso = np.linalg.norm(mid_shoulder - head_top)
-    seg_torso = np.linalg.norm(mid_hip - mid_shoulder)
-
-    left_leg_len = (np.linalg.norm(left_knee - left_hip) + 
-                    np.linalg.norm(left_ankle - left_knee) + 
-                    np.linalg.norm(left_heel - left_ankle))
+    """V3 Hybrid estimation dengan ensemble fusion (ArUco + Contour + MediaPipe)."""
+    h, w = img_bgr.shape[:2]
+    max_dim_cm = real_world_max_dimension_meters * 100.0
+    marker_size_cm = 10.0  # Default ArUco marker size
     
-    right_leg_len = (np.linalg.norm(right_knee - right_hip) + 
-                     np.linalg.norm(right_ankle - right_knee) + 
-                     np.linalg.norm(right_heel - right_ankle))
-
-    avg_leg_len = (left_leg_len + right_leg_len) / 2.0
-    total_len_px = seg_head_torso + seg_torso + avg_leg_len
-    total_len_cm = total_len_px * cm_per_pixel
-
-    avg_heel = (left_heel + right_heel) / 2.0
-    straight_len_px = np.linalg.norm(avg_heel - head_top)
-    straight_len_cm = straight_len_px * cm_per_pixel
-
+    # Detect ArUco untuk scale calibration
+    aruco_ppm, marker_info, aruco_error = detect_aruco_ppm(img_bgr, marker_size_cm)
+    
+    # Determine scale source
+    if aruco_ppm:
+        ppm = aruco_ppm
+        scale_source = "aruco"
+    else:
+        ppm = max(h, w) / max_dim_cm
+        scale_source = "frame_calibration"
+    
+    # Run all methods
+    contour_result = estimate_contour_pca(img_bgr, ppm, scale_source, marker_info)
+    mediapipe_result = estimate_mediapipe_corrected(img_bgr, ppm, scale_source, MODEL_PATH)
+    
+    # ArUco-calibrated contour result
+    aruco_result = contour_result.copy()
+    if marker_info:
+        aruco_result.update({
+            "method": "aruco_marker",
+            "method_name": "ArUco-calibrated contour",
+            "marker_id": marker_info["marker_id"],
+            "marker_side_px": round(marker_info["marker_side_px"], 1),
+            "marker_size_cm": marker_size_cm,
+        })
+    else:
+        aruco_result = {
+            "success": False,
+            "method": "aruco_marker",
+            "error": aruco_error or "Marker tidak terdeteksi"
+        }
+    
+    # Ensemble fusion
+    fused_result = fuse_methods([aruco_result, contour_result, mediapipe_result], 
+                                 scale_source, marker_info)
+    
+    if not fused_result.get("success"):
+        return None
+    
+    # Generate annotated image
     annotated = img_bgr.copy()
-
-    points_to_draw = [
-        (head_top, (0, 0, 255), "Top Head"),
-        (mid_shoulder, (255, 100, 0), "Shoulder"),
-        (mid_hip, (255, 0, 255), "Hip"),
-        (left_knee, (0, 255, 0), ""),
-        (right_knee, (0, 255, 0), ""),
-        (left_heel, (0, 255, 255), "L. Heel"),
-        (right_heel, (0, 255, 255), "R. Heel"),
-    ]
-
-    lines = [
-        (head_top, mid_shoulder, (0, 0, 255), 3),
-        (mid_shoulder, mid_hip, (255, 120, 0), 3),
-        (mid_hip, left_knee, (0, 200, 0), 3),
-        (left_knee, left_ankle, (0, 200, 0), 3),
-        (left_ankle, left_heel, (0, 220, 220), 3),
-        (mid_hip, right_knee, (0, 200, 0), 3),
-        (right_knee, right_ankle, (0, 200, 0), 3),
-        (right_ankle, right_heel, (0, 220, 220), 3),
-    ]
-
-    for p1, p2, color, thickness in lines:
-        cv2.line(annotated, (int(p1[0]), int(p1[1])), (int(p2[0]), int(p2[1])), color, thickness, cv2.LINE_AA)
-
-    for p, color, label in points_to_draw:
-        cx, cy = int(p[0]), int(p[1])
-        cv2.circle(annotated, (cx, cy), 6, color, -1, cv2.LINE_AA)
-        cv2.circle(annotated, (cx, cy), 8, (255, 255, 255), 1, cv2.LINE_AA)
-        if label:
-            cv2.putText(annotated, label, (cx + 10, cy + 4), cv2.FONT_HERSHEY_DUPLEX, 0.45, (20, 20, 20), 2, cv2.LINE_AA)
-            cv2.putText(annotated, label, (cx + 10, cy + 4), cv2.FONT_HERSHEY_DUPLEX, 0.45, (255, 255, 255), 1, cv2.LINE_AA)
-
-    # Info HUD Overlay
-    hud_x, hud_y, hud_w, hud_h = 20, 20, 430, 140
+    
+    # Draw ArUco marker if detected
+    if marker_info and "corners" in marker_info:
+        corners = marker_info["corners"]
+        cv2.polylines(annotated, [np.int32(corners)], True, (0, 255, 255), 3)
+        marker_center = np.mean(corners, axis=0).astype(int)
+        cv2.putText(annotated, f"ArUco #{marker_info['marker_id']}", 
+                    (marker_center[0] - 40, marker_center[1] - 10),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 255), 2)
+    
+    # Draw contour if available
+    if contour_result.get("success") and "visualization" in contour_result:
+        viz = contour_result["visualization"]
+        if "caliper_top" in viz and "caliper_bottom" in viz:
+            pt_top = tuple(map(int, viz["caliper_top"]))
+            pt_bottom = tuple(map(int, viz["caliper_bottom"]))
+            cv2.line(annotated, pt_top, pt_bottom, (0, 255, 0), 3)
+            cv2.circle(annotated, pt_top, 8, (255, 0, 255), -1)
+            cv2.circle(annotated, pt_bottom, 8, (0, 165, 255), -1)
+    
+    # HUD Overlay
+    hud_x, hud_y, hud_w, hud_h = 20, 20, 500, 160
     overlay = annotated.copy()
     cv2.rectangle(overlay, (hud_x, hud_y), (hud_x + hud_w, hud_y + hud_h), (20, 20, 20), -1)
     cv2.addWeighted(overlay, 0.8, annotated, 0.2, 0, annotated)
-    cv2.rectangle(annotated, (hud_x, hud_y), (hud_x + hud_w, hud_y + hud_h), (0, 200, 255), 1)
-
-    cv2.putText(annotated, "MEDIA PIPE BABY HEIGHT ESTIMATOR", (hud_x + 14, hud_y + 26),
-                cv2.FONT_HERSHEY_DUPLEX, 0.5, (0, 220, 255), 1, cv2.LINE_AA)
+    cv2.rectangle(annotated, (hud_x, hud_y), (hud_x + hud_w, hud_y + hud_h), (0, 255, 200), 1)
     
-    cv2.putText(annotated, f"Scale: Max dim = {real_world_max_dimension_meters:.2f} m ({max_dim_px} px)", 
+    cv2.putText(annotated, "SAESTU v3 HYBRID ESTIMATOR", (hud_x + 14, hud_y + 26),
+                cv2.FONT_HERSHEY_DUPLEX, 0.5, (0, 255, 200), 1, cv2.LINE_AA)
+    
+    method_name = fused_result.get("method_name", "Hybrid Fusion")
+    cv2.putText(annotated, f"Method: {method_name}", 
                 (hud_x + 14, hud_y + 52), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (200, 200, 200), 1, cv2.LINE_AA)
-
-    cv2.putText(annotated, f"Estimated Height (Segmented): {total_len_cm:.2f} cm", 
+    
+    length_cm = fused_result["length_cm"]
+    confidence = fused_result.get("confidence", 0.0)
+    cv2.putText(annotated, f"Tinggi Badan: {length_cm:.1f} cm (conf: {confidence:.2f})", 
                 (hud_x + 14, hud_y + 82), cv2.FONT_HERSHEY_DUPLEX, 0.58, (50, 255, 100), 2, cv2.LINE_AA)
-
-    cv2.putText(annotated, f"Straight (Euclidean): {straight_len_cm:.2f} cm", 
-                (hud_x + 14, hud_y + 110), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (180, 220, 255), 1, cv2.LINE_AA)
-
+    
+    cv2.putText(annotated, f"Scale: {scale_source} | PPM: {ppm:.1f} px/cm", 
+                (hud_x + 14, hud_y + 112), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (180, 220, 255), 1, cv2.LINE_AA)
+    
+    # Show fusion weights if available
+    if "weights" in fused_result:
+        weights_str = " | ".join([f"{k}: {v:.2f}" for k, v in fused_result["weights"].items()])
+        cv2.putText(annotated, f"Weights: {weights_str}", 
+                    (hud_x + 14, hud_y + 140), cv2.FONT_HERSHEY_SIMPLEX, 0.38, (150, 150, 150), 1, cv2.LINE_AA)
+    
     return {
-        "segmented_height_cm": float(total_len_cm),
-        "straight_height_cm": float(straight_len_cm),
-        "annotated_bgr": annotated
+        "segmented_height_cm": float(length_cm),
+        "straight_height_cm": float(length_cm),  # Same value for v3
+        "annotated_bgr": annotated,
+        "confidence": float(confidence),
+        "method": fused_result.get("method"),
+        "scale_source": scale_source
     }
 
 @app.route("/")

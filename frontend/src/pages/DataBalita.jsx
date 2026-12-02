@@ -1,7 +1,11 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import styles from './DataBalita.module.css'
+import TambahBalitaModal from '../components/TambahBalitaModal'
 
 function DataBalita() {
+  const navigate = useNavigate()
+  const [isModalOpen, setIsModalOpen] = useState(false)
   const [children] = useState([
     {
       id: 1,
@@ -62,6 +66,13 @@ function DataBalita() {
 
   const [activeTab, setActiveTab] = useState('semua')
 
+  const handleAddChild = (formData) => {
+    console.log('New child data:', formData)
+    // Here you would typically send data to backend
+    setIsModalOpen(false)
+    // Show success notification or add to local state
+  }
+
   return (
     <div className={styles.container}>
       <div className={styles.pageHeader}>
@@ -71,7 +82,10 @@ function DataBalita() {
             Kelola data tumbuh kembang anak secara digital, akurat, dan terintegrasi untuk generasi bebas stunting.
           </p>
         </div>
-        <button className={styles.btnPrimary}>Tambah Balita +</button>
+        <button className={styles.btnPrimary} onClick={() => setIsModalOpen(true)}>
+          <Icon name="plus" />
+          <span className={styles.btnText}>Tambah Balita</span>
+        </button>
       </div>
 
       <div className={styles.filterRow}>
@@ -123,11 +137,18 @@ function DataBalita() {
           <ChildListItem key={child.id} data={child} />
         ))}
       </div>
+
+      <TambahBalitaModal 
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onSubmit={handleAddChild}
+      />
     </div>
   )
 }
 
 function ChildListItem({ data }) {
+  const navigate = useNavigate()
   const statusStyles = {
     baik: { bg: 'var(--color-success-100)', color: 'var(--color-success-700)', text: 'Baik' },
     kurang: { bg: 'var(--color-warning-100)', color: 'var(--color-warning-700)', text: 'Kurang' },
@@ -151,7 +172,7 @@ function ChildListItem({ data }) {
   const gender = genderStyles[data.gender]
 
   return (
-    <div className={styles.listItem}>
+    <div className={styles.listItem} onClick={() => navigate('/detail-balita')}>
       <div className={styles.nameColumn}>
         <div className={styles.childName}>{data.name}</div>
         <div className={styles.childNik}>{data.nik}</div>
@@ -183,6 +204,12 @@ function ChildListItem({ data }) {
 
 function Icon({ name }) {
   const icons = {
+    'plus': (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <line x1="12" y1="5" x2="12" y2="19"/>
+        <line x1="5" y1="12" x2="19" y2="12"/>
+      </svg>
+    ),
     'search': (
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
         <circle cx="11" cy="11" r="8"/>

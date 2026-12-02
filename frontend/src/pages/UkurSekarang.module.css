@@ -236,8 +236,156 @@
   font-size: 14px;
 }
 
+/* Method Selection */
+.methodSelection {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  text-align: center;
+}
+
+.methodTitle {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--color-neutral-900);
+  margin-bottom: 8px;
+}
+
+.methodDesc {
+  font-size: 16px;
+  color: var(--color-neutral-600);
+  margin-bottom: 40px;
+}
+
+.methodCards {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+  max-width: 600px;
+}
+
+.methodCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 40px 32px;
+  background: var(--color-white);
+  border: 2px solid var(--color-neutral-200);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  transition: all var(--transition-base);
+}
+
+.methodCard:hover {
+  border-color: var(--color-primary-500);
+  background: var(--color-primary-50);
+  transform: translateY(-4px);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+}
+
+.methodCard svg {
+  color: var(--color-primary-700);
+}
+
+.methodLabel {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--color-neutral-900);
+}
+
+.methodHint {
+  font-size: 14px;
+  color: var(--color-neutral-500);
+}
+
+/* Camera View */
+.cameraView {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  min-height: 70vh;
+  padding: 24px 0;
+}
+
+.videoPreview {
+  width: 100%;
+  max-width: 800px;
+  height: auto;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+}
+
+.cameraControls {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.btnCapture {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 32px;
+  background: var(--color-primary-700);
+  color: white;
+  border: none;
+  border-radius: 50px;
+  font-size: 16px;
+  font-weight: 600;
+  font-family: var(--font-family);
+  cursor: pointer;
+  transition: all var(--transition-base);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+}
+
+.btnCapture:hover {
+  background: var(--color-primary-800);
+  transform: scale(1.05);
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.4);
+}
+
+.btnCapture svg {
+  width: 24px;
+  height: 24px;
+}
+
 @media (max-width: 1024px) {
   .grid {
     grid-template-columns: 1fr;
+  }
+  
+  .methodCards {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .methodSelection {
+    padding: 24px;
+  }
+  
+  .methodTitle {
+    font-size: 20px;
+  }
+  
+  .methodDesc {
+    font-size: 14px;
+  }
+  
+  .methodCard {
+    padding: 32px 24px;
+  }
+  
+  .cameraControls {
+    flex-direction: column;
+    width: 100%;
+  }
+  
+  .cameraControls button {
+    width: 100%;
   }
 }
