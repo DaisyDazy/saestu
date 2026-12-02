@@ -273,6 +273,9 @@
 }
 
 .notifReportLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   background: none;
   border: none;
   font-size: 12px;
@@ -280,6 +283,10 @@
   font-family: var(--font-family);
   color: var(--color-primary-700);
   cursor: pointer;
+}
+
+.notifReportLink .icon {
+  color: currentColor;
 }
 
 .notifReportLink:hover {
