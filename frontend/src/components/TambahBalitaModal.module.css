@@ -124,11 +124,11 @@
 }
 
 .stepCompleted {
-  color: var(--color-primary-600);
+  color: var(--color-primary-700);
 }
 
 .stepCompleted svg {
-  color: var(--color-primary-600);
+  color: var(--color-primary-700);
 }
 
 .stepIndicatorBar {
@@ -137,7 +137,7 @@
   left: 0;
   right: 0;
   height: 3px;
-  background: var(--color-primary-600);
+  background: var(--color-primary-700);
 }
 
 /* Form */
@@ -284,15 +284,23 @@
   border: 1px solid var(--color-neutral-200);
   border-radius: var(--radius-md);
   font-size: 14px;
-  color: var(--color-neutral-700);
+  color: var(--color-neutral-600);
   cursor: pointer;
-  transition: all var(--transition-base);
+  transition:
+    border-color var(--transition-base),
+    background-color var(--transition-base),
+    color var(--transition-base),
+    transform var(--transition-fast);
   position: relative;
 }
 
 .radioOption:hover {
-  border-color: var(--color-primary-300);
+  border-color: var(--color-primary-400);
   background: var(--color-primary-50);
+}
+
+.radioOption:active {
+  transform: scale(0.985);
 }
 
 .radioInput {
@@ -304,17 +312,55 @@
 .radioOption svg {
   width: 18px;
   height: 18px;
-  color: var(--color-neutral-300);
+  color: var(--color-gray-04);
+  flex-shrink: 0;
+  transition: color var(--transition-base), transform var(--transition-fast);
 }
 
 .radioOption.checked {
-  border-color: var(--color-primary-500);
+  border-color: var(--color-primary-700);
   background: var(--color-primary-50);
   color: var(--color-primary-700);
+  font-weight: 500;
 }
 
 .radioOption.checked svg {
-  color: var(--color-primary-600);
+  color: var(--color-primary-700);
+}
+
+.checkCircleIcon {
+  animation: checkPop 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.checkMarkPath {
+  stroke-dasharray: 12;
+  stroke-dashoffset: 12;
+  animation: checkDraw 220ms ease-out 70ms forwards;
+}
+
+.circleIcon {
+  transition: color var(--transition-base), transform var(--transition-fast);
+}
+
+@keyframes checkPop {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.5;
+  }
+  60% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes checkDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
 /* Footer */
