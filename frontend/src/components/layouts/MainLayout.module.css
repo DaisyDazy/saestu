@@ -6,12 +6,21 @@
 
 .mainContent {
   flex: 1;
+  min-width: 0;
+  width: calc(100% - var(--sidebar-width));
   margin-left: var(--sidebar-width);
   display: flex;
   flex-direction: column;
 }
 
 .pageContent {
-  padding: 40px;
+  padding: 32px 40px;
   min-height: calc(100vh - var(--header-height));
+  width: 100%;
+}
+
+@media (max-width: 1280px) {
+  .pageContent {
+    padding: 24px 28px;
+  }
 }

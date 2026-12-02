@@ -1,36 +1,94 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation, useParams } from 'react-router-dom'
 import styles from './DetailBalita.module.css'
+
+const FALLBACK_CHILDREN = {
+  1: {
+    name: 'Muhammad Arka Pratama',
+    nik: '3404071505250001',
+    gender: 'L',
+    ageMonths: 14,
+    parentName: 'Ibu Rina Kusuma',
+    birthDate: '15 Mei 2025 (14 bulan)',
+    birthWeight: '3.1 kg',
+    birthHeight: '49.0 cm',
+    address: 'Jl. Melati No. 7, Bandung',
+    email: 'rinakusuma@saestu.com',
+    phone: '085320202017',
+    weight: 9.8,
+    height: 76.2,
+    status: 'baik'
+  },
+  2: {
+    name: 'Aisyah Huwwaida',
+    nik: '3404072009250002',
+    gender: 'P',
+    ageMonths: 12,
+    parentName: 'Ibu Arinal Khusna',
+    birthDate: '20 September 2025 (12 bulan)',
+    birthWeight: '2.9 kg',
+    birthHeight: '48.0 cm',
+    address: 'Jl. Kenanga No. 12, Sleman',
+    email: 'arinalkhusna@saestu.com',
+    phone: '081234567890',
+    weight: 9.2,
+    height: 72.2,
+    status: 'kurang'
+  },
+  3: {
+    name: 'Aisyah Huwwaida',
+    nik: '340407012893821',
+    gender: 'P',
+    ageMonths: 8,
+    parentName: 'Arinal Khusna',
+    birthDate: '20 September 2025 (8 bulan)',
+    birthWeight: '2.9 kg',
+    birthHeight: '48.0 cm',
+    address: 'Jl. Kenanga No. 12, Sleman',
+    email: 'arinalkhusna@saestu.com',
+    phone: '081234567890',
+    weight: 9.2,
+    height: 72.2,
+    status: 'kurang'
+  }
+}
 
 function DetailBalita() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const { id } = useParams()
   const [activeTab, setActiveTab] = useState('riwayat')
+
+  const passedChild = location.state?.child || FALLBACK_CHILDREN[Number(id)]
+  const statusLabelMap = {
+    baik: 'Gizi Baik',
+    kurang: 'Gizi Kurang',
+    risiko: 'Risiko Stunting'
+  }
   
   const [measurements] = useState([
-    { id: 1, date: '15-11-2026', age: '18 bulan', weight: 9.1, height: 76.2, status: 'baik', method: 'Timbangan IoT' },
-    { id: 2, date: '15-11-2026', age: '18 bulan', weight: 9.1, height: 76.2, status: 'baik', method: 'Timbangan IoT' },
-    { id: 3, date: '15-11-2026', age: '18 bulan', weight: 9.1, height: 76.2, status: 'baik', method: 'Timbangan IoT' },
-    { id: 4, date: '15-11-2026', age: '18 bulan', weight: 9.1, height: 76.2, status: 'baik', method: 'Timbangan IoT' },
-    { id: 5, date: '15-11-2026', age: '18 bulan', weight: 9.1, height: 76.2, status: 'baik', method: 'Timbangan IoT' },
+    { id: 1, date: '15-11-2026', age: passedChild ? `${passedChild.ageMonths} bulan` : '18 bulan', weight: passedChild?.weight ?? 9.1, height: passedChild?.height ?? 76.2, status: passedChild?.status || 'baik', method: 'Timbangan IoT' },
+    { id: 2, date: '15-10-2026', age: passedChild ? `${Math.max(0, (passedChild.ageMonths || 14) - 1)} bulan` : '17 bulan', weight: Number(((passedChild?.weight ?? 9.1) - 0.3).toFixed(1)), height: Number(((passedChild?.height ?? 76.2) - 1.1).toFixed(1)), status: passedChild?.status || 'baik', method: 'Timbangan IoT' },
+    { id: 3, date: '15-09-2026', age: passedChild ? `${Math.max(0, (passedChild.ageMonths || 14) - 2)} bulan` : '16 bulan', weight: Number(((passedChild?.weight ?? 9.1) - 0.6).toFixed(1)), height: Number(((passedChild?.height ?? 76.2) - 2.3).toFixed(1)), status: passedChild?.status || 'baik', method: 'Timbangan IoT' },
   ])
 
   const childData = {
-    name: 'Muhammad Arka Pratama',
-    nik: '340407012893821',
-    gender: 'L',
-    age: '18 bulan',
-    parentName: 'Ibu Rina Kusuma',
-    birthDate: '15 Mei 2025 (18 bulan)',
-    birthWeight: '3.1 kg',
-    birthHeight: '49.0 cm',
-    address: 'Jalan Melati A7, Bandung',
-    email: 'rinakusuma@saestu.com',
-    phone: '085320202017',
+    name: passedChild?.name || 'Muhammad Arka Pratama',
+    nik: passedChild?.nik || '340407012893821',
+    gender: passedChild?.gender || 'L',
+    age: passedChild ? `${passedChild.ageMonths} bulan` : '18 bulan',
+    parentName: passedChild?.parentName || 'Ibu Rina Kusuma',
+    birthDate: passedChild?.birthDate || '15 Mei 2025 (18 bulan)',
+    birthWeight: passedChild?.birthWeight || '3.1 kg',
+    birthHeight: passedChild?.birthHeight || '49.0 cm',
+    address: passedChild?.address || 'Jalan Melati A7, Bandung',
+    email: passedChild?.email || 'rinakusuma@saestu.com',
+    phone: passedChild?.phone || '085320202017',
     accountStatus: 'Aktif',
-    weight: '9.1 kg',
-    height: '76.2 cm',
+    weight: passedChild?.weight ? `${passedChild.weight} kg` : '9.1 kg',
+    height: passedChild?.height ? `${passedChild.height} cm` : '76.2 cm',
     zScore: '-1.82 SD',
-    status: 'Gizi Kurang'
+    status: statusLabelMap[passedChild?.status] || 'Gizi Baik'
   }
 
   return (
@@ -53,7 +111,7 @@ function DetailBalita() {
           </div>
           <div className={styles.headerMeta}>
             <span className={styles.ageBadge}>
-              <span className={styles.genderIcon}>L</span>
+              <span className={styles.genderIcon}>{childData.gender}</span>
               {childData.age}
             </span>
             <span className={styles.metaItem}>• {childData.nik}</span>
@@ -107,7 +165,22 @@ function DetailBalita() {
                 <h2 className={styles.sectionTitle}>Riwayat Pengukuran Bulanan</h2>
                 <p className={styles.sectionDesc}>Catatan antropometri resmi Posyandu Melati 04</p>
               </div>
-              <button className={styles.btnPrimary}>
+              <button
+                type="button"
+                className={styles.btnPrimary}
+                onClick={() => navigate('/ukur-sekarang', {
+                  state: {
+                    selectedChild: {
+                      id: Number(id) || passedChild?.id || 1,
+                      name: childData.name,
+                      nik: childData.nik,
+                      gender: childData.gender,
+                      age: childData.age,
+                      parentName: childData.parentName
+                    }
+                  }
+                })}
+              >
                 Tambah Ukur
                 <Icon name="plus" />
               </button>
@@ -295,7 +368,7 @@ function DetailBalita() {
                   </div>
                   <div className={styles.identitasRow}>
                     <span className={styles.identitasLabel}>Jenis Kelamin</span>
-                    <span className={styles.identitasValue}>Laki-laki</span>
+                    <span className={styles.identitasValue}>{childData.gender === 'P' ? 'Perempuan' : 'Laki-laki'}</span>
                   </div>
                   <div className={styles.identitasRow}>
                     <span className={styles.identitasLabel}>Berat/Panjang Lahir</span>

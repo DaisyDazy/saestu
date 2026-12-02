@@ -1,12 +1,14 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import styles from './UkurSekarang.module.css'
 import PilihBalitaModal from '../components/PilihBalitaModal'
 
 function UkurSekarang() {
   const navigate = useNavigate()
-  const [showPilihBalita, setShowPilihBalita] = useState(true)
-  const [selectedChild, setSelectedChild] = useState(null)
+  const location = useLocation()
+  const preselectedChild = location.state?.selectedChild || null
+  const [showPilihBalita, setShowPilihBalita] = useState(!preselectedChild)
+  const [selectedChild, setSelectedChild] = useState(preselectedChild)
   const [measurementMethod, setMeasurementMethod] = useState(null) // 'camera' or 'upload'
   
   const [selectedFile, setSelectedFile] = useState(null)
@@ -117,10 +119,16 @@ function UkurSekarang() {
       const data = await res.json()
       
       if (data.success) {
-        setResult({
-          segmentedHeight: data.segmented_height_cm,
-          straightHeight: data.straight_height_cm,
-          annotatedImage: `data:image/jpeg;base64,${data.annotated_image}`
+        navigate('/hasil-pengukuran', {
+          state: {
+            childData: selectedChild,
+            measurementData: {
+              weight: 9.1,
+              height: data.segmented_height_cm,
+              headCircumference: 46.5,
+              image: `data:image/jpeg;base64,${data.annotated_image}`
+            }
+          }
         })
       } else {
         setError(data.error || 'Pose tidak terdeteksi. Pastikan seluruh tubuh bayi terlihat')

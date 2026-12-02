@@ -40,6 +40,17 @@ function HasilPengukuran() {
     }))
   }
 
+  const handleAdjust = (field, delta) => {
+    setFormData(prev => {
+      const current = parseFloat(prev[field]) || 0
+      const next = Math.max(0, Number((current + delta).toFixed(1)))
+      return {
+        ...prev,
+        [field]: next
+      }
+    })
+  }
+
   const handleSave = () => {
     // Save to backend
     console.log('Saving measurement:', formData)
@@ -109,7 +120,7 @@ function HasilPengukuran() {
         <div className={styles.measurementCard}>
           <div className={styles.cardLabel}>Berat Badan (BB)</div>
           <div className={styles.measurementValue}>
-            <button className={styles.adjustBtn}>
+            <button type="button" className={styles.adjustBtn} onClick={() => handleAdjust('weight', -0.1)}>
               <Icon name="chevron-down" />
             </button>
             <input
@@ -121,7 +132,7 @@ function HasilPengukuran() {
               step="0.1"
             />
             <span className={styles.unit}>kg</span>
-            <button className={styles.adjustBtn}>
+            <button type="button" className={styles.adjustBtn} onClick={() => handleAdjust('weight', 0.1)}>
               <Icon name="chevron-up" />
             </button>
           </div>
@@ -130,7 +141,7 @@ function HasilPengukuran() {
         <div className={styles.measurementCard}>
           <div className={styles.cardLabel}>Panjang Badan (PB)</div>
           <div className={styles.measurementValue}>
-            <button className={styles.adjustBtn}>
+            <button type="button" className={styles.adjustBtn} onClick={() => handleAdjust('height', -0.1)}>
               <Icon name="chevron-down" />
             </button>
             <input
@@ -142,7 +153,7 @@ function HasilPengukuran() {
               step="0.1"
             />
             <span className={styles.unit}>cm</span>
-            <button className={styles.adjustBtn}>
+            <button type="button" className={styles.adjustBtn} onClick={() => handleAdjust('height', 0.1)}>
               <Icon name="chevron-up" />
             </button>
           </div>
@@ -151,7 +162,7 @@ function HasilPengukuran() {
         <div className={styles.measurementCard}>
           <div className={styles.cardLabel}>Lingkar Kepala (LK)</div>
           <div className={styles.measurementValue}>
-            <button className={styles.adjustBtn}>
+            <button type="button" className={styles.adjustBtn} onClick={() => handleAdjust('headCircumference', -0.1)}>
               <Icon name="chevron-down" />
             </button>
             <input
@@ -163,7 +174,7 @@ function HasilPengukuran() {
               step="0.1"
             />
             <span className={styles.unit}>cm</span>
-            <button className={styles.adjustBtn}>
+            <button type="button" className={styles.adjustBtn} onClick={() => handleAdjust('headCircumference', 0.1)}>
               <Icon name="chevron-up" />
             </button>
           </div>

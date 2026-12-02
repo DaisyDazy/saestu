@@ -18,6 +18,12 @@
   padding: 0 40px;
 }
 
+@media (max-width: 1280px) {
+  .headerContent {
+    padding: 0 28px;
+  }
+}
+
 .title {
   font-size: 20px;
   font-weight: 500;
@@ -33,7 +39,7 @@
 
 .searchInput {
   position: relative;
-  width: 320px;
+  width: min(320px, 28vw);
   height: 44px;
   display: flex;
   align-items: center;

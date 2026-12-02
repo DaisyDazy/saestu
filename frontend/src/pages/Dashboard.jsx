@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import styles from './Dashboard.module.css'
 
 function Dashboard() {
@@ -83,6 +84,7 @@ function Dashboard() {
           value={stats.totalChildren}
           description="balita terdaftar"
           link="Data balita"
+          to="/data-balita"
           iconBg="var(--color-primary-100)"
           icon="user"
         />
@@ -92,6 +94,7 @@ function Dashboard() {
           value={stats.unmeasured}
           description="balita perlu kunjungan"
           link="Ukur sekarang"
+          to="/ukur-sekarang"
           iconBg="var(--color-success-100)"
           icon="airplay"
         />
@@ -100,10 +103,10 @@ function Dashboard() {
       <div className={styles.measurementSection}>
         <div className={styles.sectionHeader}>
           <h3 className={styles.sectionTitle}>Pengukuran Terbaru</h3>
-          <a href="/data-balita" className={styles.viewAll}>
+          <Link to="/data-balita" className={styles.viewAll}>
             Lihat semua
             <Icon name="arrow-right" />
-          </a>
+          </Link>
         </div>
 
         <div className={styles.measurementList}>
@@ -116,7 +119,9 @@ function Dashboard() {
   )
 }
 
-function StatsCard({ title, value, description, link, iconBg, icon }) {
+function StatsCard({ title, value, description, link, to, iconBg, icon }) {
+  const navigate = useNavigate()
+
   return (
     <div className={styles.statsCard}>
       <div className={styles.statsContent}>
@@ -128,13 +133,13 @@ function StatsCard({ title, value, description, link, iconBg, icon }) {
           </div>
         </div>
         
-        <a href="#" className={styles.statsLink}>
+        <Link to={to} className={styles.statsLink}>
           {link}
           <Icon name="arrow-right" />
-        </a>
+        </Link>
       </div>
       
-      <button className={styles.iconButton} style={{ background: iconBg }}>
+      <button type="button" className={styles.iconButton} style={{ background: iconBg }} onClick={() => navigate(to)}>
         <Icon name={icon} />
       </button>
     </div>
@@ -142,6 +147,7 @@ function StatsCard({ title, value, description, link, iconBg, icon }) {
 }
 
 function MeasurementItem({ data }) {
+  const navigate = useNavigate()
   const statusStyles = {
     baik: { bg: 'var(--color-success-100)', color: 'var(--color-success-700)', text: 'Baik' },
     kurang: { bg: 'var(--color-warning-100)', color: 'var(--color-warning-700)', text: 'Kurang' },
@@ -165,7 +171,10 @@ function MeasurementItem({ data }) {
   const gender = genderStyles[data.gender]
 
   return (
-    <div className={styles.measurementItem}>
+    <div
+      className={styles.measurementItem}
+      onClick={() => navigate(`/detail-balita/${data.id}`, { state: { child: data } })}
+    >
       <div className={styles.nameColumn}>
         <div className={styles.childName}>{data.name}</div>
         <div className={styles.childNik}>{data.nik}</div>

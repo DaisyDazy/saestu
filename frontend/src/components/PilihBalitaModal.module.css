@@ -84,13 +84,23 @@
   color: var(--color-neutral-600);
 }
 
-/* Search Box */
-.searchBox {
+/* Search Row */
+.searchRow {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 20px;
-  border-bottom: 1px solid var(--color-neutral-100);
+  padding: 16px 20px 12px;
+}
+
+.searchBox {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
 }
 
 .searchBox svg {
@@ -230,6 +240,28 @@
   padding: 16px 20px;
   border-top: 1px solid var(--color-neutral-100);
   background: var(--color-neutral-50);
+}
+
+.btnAddChild {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: var(--color-primary-700);
+  color: var(--color-white);
+  border: none;
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  font-weight: 600;
+  font-family: var(--font-family);
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background var(--transition-base);
+}
+
+.btnAddChild:hover {
+  background: var(--color-primary-800);
 }
 
 .btnPrimary {

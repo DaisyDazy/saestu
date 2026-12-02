@@ -1,77 +1,162 @@
-import { useState } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import styles from './DataBalita.module.css'
 import TambahBalitaModal from '../components/TambahBalitaModal'
 
+function calcAgeMonths(birthDateStr) {
+  if (!birthDateStr) return 0
+  const birth = new Date(birthDateStr)
+  if (Number.isNaN(birth.getTime())) return 0
+  const now = new Date()
+  return Math.max(
+    0,
+    (now.getFullYear() - birth.getFullYear()) * 12 + (now.getMonth() - birth.getMonth())
+  )
+}
+
+function formatParentName(parentName, parentType) {
+  if (!parentName) return '-'
+  if (/^(ibu|bapak|pak|bu)\s/i.test(parentName)) return parentName
+  return `${parentType === 'ayah' ? 'Bapak' : 'Ibu'} ${parentName}`
+}
+
+function mapChildFromApi(c) {
+  return {
+    id: c.id,
+    name: c.name,
+    nik: c.nik,
+    gender: c.gender,
+    ageMonths: calcAgeMonths(c.birth_date),
+    parentName: formatParentName(c.parent_name, c.parent_type),
+    weight: c.latest_weight_grams ? Number((c.latest_weight_grams / 1000).toFixed(1)) : 0,
+    height: c.latest_length_cm ? Number(c.latest_length_cm.toFixed(1)) : 0,
+    status: 'baik',
+    createdAt: c.created_at
+  }
+}
+
+const INITIAL_CHILDREN = [
+  {
+    id: 1,
+    name: 'Muhammad Arka Pratama',
+    nik: '3404071505250001',
+    gender: 'L',
+    ageMonths: 14,
+    parentName: 'Ibu Rina Kusuma',
+    weight: 9.8,
+    height: 76.2,
+    status: 'baik',
+    createdAt: '2026-11-30T00:00:00Z'
+  },
+  {
+    id: 2,
+    name: 'Aisyah Huwwaida',
+    nik: '3404072009250002',
+    gender: 'P',
+    ageMonths: 12,
+    parentName: 'Ibu Arinal Khusna',
+    weight: 9.2,
+    height: 72.2,
+    status: 'kurang',
+    createdAt: '2026-11-29T00:00:00Z'
+  },
+  {
+    id: 3,
+    name: 'Bima Sakti Nugroho',
+    nik: '3404071002250003',
+    gender: 'L',
+    ageMonths: 21,
+    parentName: 'Bapak Hendra Nugroho',
+    weight: 10.6,
+    height: 81.0,
+    status: 'baik',
+    createdAt: '2026-11-28T00:00:00Z'
+  },
+  {
+    id: 4,
+    name: 'Siti Zahra Ramadhani',
+    nik: '3404070507250004',
+    gender: 'P',
+    ageMonths: 16,
+    parentName: 'Ibu Dewi Lestari',
+    weight: 8.6,
+    height: 72.8,
+    status: 'kurang',
+    createdAt: '2026-11-27T00:00:00Z'
+  },
+  {
+    id: 5,
+    name: 'Rayyan Alfarizi',
+    nik: '3404071811250005',
+    gender: 'L',
+    ageMonths: 12,
+    parentName: 'Ibu Fitriani',
+    weight: 8.5,
+    height: 69.8,
+    status: 'risiko',
+    createdAt: '2026-11-26T00:00:00Z'
+  }
+]
+
 function DataBalita() {
   const navigate = useNavigate()
   const [isModalOpen, setIsModalOpen] = useState(false)
-  const [children] = useState([
-    {
-      id: 1,
-      name: 'Muhammad Arka Pratama',
-      nik: '340407012893821',
-      gender: 'L',
-      ageMonths: 14,
-      parentName: 'Ibu Rina Kusuma',
-      weight: 9.8,
-      height: 76.2,
-      status: 'baik'
-    },
-    {
-      id: 2,
-      name: 'Muhammad Arka Pratama',
-      nik: '340407012893821',
-      gender: 'L',
-      ageMonths: 14,
-      parentName: 'Ibu Rina Kusuma',
-      weight: 9.8,
-      height: 76.2,
-      status: 'baik'
-    },
-    {
-      id: 3,
-      name: 'Aisyah Huwwaida',
-      nik: '340407012893821',
-      gender: 'P',
-      ageMonths: 12,
-      parentName: 'Ibu Arinal Khusna',
-      weight: 9.2,
-      height: 72.2,
-      status: 'kurang'
-    },
-    {
-      id: 4,
-      name: 'Aisyah Huwwaida',
-      nik: '340407012893821',
-      gender: 'P',
-      ageMonths: 12,
-      parentName: 'Ibu Arinal Khusna',
-      weight: 9.2,
-      height: 72.2,
-      status: 'kurang'
-    },
-    {
-      id: 5,
-      name: 'Muhammad Arka Pratama',
-      nik: '340407012893821',
-      gender: 'L',
-      ageMonths: 14,
-      parentName: 'Ibu Rina Kusuma',
-      weight: 9.8,
-      height: 76.2,
-      status: 'risiko'
-    }
-  ])
-
+  const [children, setChildren] = useState(INITIAL_CHILDREN)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [sortOrder, setSortOrder] = useState('terbaru')
+  const [statusFilter, setStatusFilter] = useState('semua')
   const [activeTab, setActiveTab] = useState('semua')
 
+  useEffect(() => {
+    let active = true
+    fetch('/api/v1/children')
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => {
+        if (active && Array.isArray(data) && data.length > 0) {
+          setChildren(data.map(mapChildFromApi))
+        }
+      })
+      .catch(() => {})
+    return () => { active = false }
+  }, [])
+
   const handleAddChild = (formData) => {
-    console.log('New child data:', formData)
-    // Here you would typically send data to backend
+    const newChild = {
+      id: Date.now(),
+      name: formData.name,
+      nik: formData.nik,
+      gender: formData.gender,
+      ageMonths: calcAgeMonths(formData.birthDate),
+      parentName: formatParentName(formData.parentName, formData.parentType || 'ibu'),
+      weight: parseFloat(formData.birthWeight) || 0,
+      height: parseFloat(formData.birthHeight) || 0,
+      status: 'baik',
+      createdAt: new Date().toISOString()
+    }
+    setChildren(prev => [newChild, ...prev])
     setIsModalOpen(false)
-    // Show success notification or add to local state
   }
+
+  const filteredChildren = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    const effectiveStatus = activeTab !== 'semua' ? activeTab : statusFilter
+
+    const list = children.filter(c => {
+      const matchesQuery =
+        !q ||
+        c.name.toLowerCase().includes(q) ||
+        c.nik.toLowerCase().includes(q) ||
+        c.parentName.toLowerCase().includes(q)
+      const matchesStatus = effectiveStatus === 'semua' || c.status === effectiveStatus
+      return matchesQuery && matchesStatus
+    })
+
+    return [...list].sort((a, b) => {
+      const da = new Date(a.createdAt || 0).getTime()
+      const db = new Date(b.createdAt || 0).getTime()
+      return sortOrder === 'terlama' ? da - db : db - da
+    })
+  }, [children, searchQuery, sortOrder, statusFilter, activeTab])
 
   return (
     <div className={styles.container}>
@@ -91,17 +176,33 @@ function DataBalita() {
       <div className={styles.filterRow}>
         <div className={styles.searchInput}>
           <Icon name="search" />
-          <input type="text" placeholder="Cari nama balita atau NIK" />
+          <input
+            type="text"
+            placeholder="Cari nama balita atau NIK"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
         </div>
-        <select className={styles.dropdown}>
-          <option>Terbaru</option>
-          <option>Terlama</option>
+        <select
+          className={styles.dropdown}
+          value={sortOrder}
+          onChange={(e) => setSortOrder(e.target.value)}
+        >
+          <option value="terbaru">Terbaru</option>
+          <option value="terlama">Terlama</option>
         </select>
-        <select className={styles.dropdown}>
-          <option>Semua</option>
-          <option>Baik</option>
-          <option>Kurang</option>
-          <option>Risiko</option>
+        <select
+          className={styles.dropdown}
+          value={statusFilter}
+          onChange={(e) => {
+            setStatusFilter(e.target.value)
+            setActiveTab(e.target.value)
+          }}
+        >
+          <option value="semua">Semua</option>
+          <option value="baik">Baik</option>
+          <option value="kurang">Kurang</option>
+          <option value="risiko">Risiko</option>
         </select>
       </div>
 
@@ -133,7 +234,10 @@ function DataBalita() {
       </div>
 
       <div className={styles.childList}>
-        {children.map(child => (
+        {filteredChildren.length === 0 && (
+          <div style={{ padding: '24px', textAlign: 'center' }}>Belum ada data balita yang sesuai.</div>
+        )}
+        {filteredChildren.map(child => (
           <ChildListItem key={child.id} data={child} />
         ))}
       </div>
@@ -172,7 +276,7 @@ function ChildListItem({ data }) {
   const gender = genderStyles[data.gender]
 
   return (
-    <div className={styles.listItem} onClick={() => navigate('/detail-balita')}>
+    <div className={styles.listItem} onClick={() => navigate(`/detail-balita/${data.id}`, { state: { child: data } })}>
       <div className={styles.nameColumn}>
         <div className={styles.childName}>{data.name}</div>
         <div className={styles.childNik}>{data.nik}</div>
