@@ -1,60 +1,38 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import styles from './Dashboard.module.css'
+import { getChildren, getMeasurements, getStatusMeta, getGenderMeta } from '../utils/saestuStorage'
 
 function Dashboard() {
-  const [stats, setStats] = useState({
-    coverage: { percentage: 85.9, measured: 110, total: 128 },
-    totalChildren: 128,
-    unmeasured: 18
-  })
+  const [children, setChildren] = useState([])
+  const [measurements, setMeasurements] = useState([])
 
-  const [latestMeasurements, setLatestMeasurements] = useState([
-    {
-      id: 1,
-      name: 'Muhammad Arka Pratama',
-      nik: '340407012893821',
-      gender: 'L',
-      ageMonths: 14,
-      parentName: 'Rina Kusuma',
-      weight: 9.8,
-      height: 76.2,
-      status: 'baik'
-    },
-    {
-      id: 2,
-      name: 'Muhammad Arka Pratama',
-      nik: '340407012893821',
-      gender: 'L',
-      ageMonths: 14,
-      parentName: 'Rina Kusuma',
-      weight: 9.8,
-      height: 76.2,
-      status: 'baik'
-    },
-    {
-      id: 3,
-      name: 'Aisyah Huwwaida',
-      nik: '340407012893821',
-      gender: 'P',
-      ageMonths: 8,
-      parentName: 'Arinal Khusna',
-      weight: 9.2,
-      height: 72.2,
-      status: 'kurang'
-    },
-    {
-      id: 4,
-      name: 'Muhammad Arka Pratama',
-      nik: '340407012893821',
-      gender: 'L',
-      ageMonths: 14,
-      parentName: 'Rina Kusuma',
-      weight: 9.8,
-      height: 76.2,
-      status: 'risiko'
+  useEffect(() => {
+    setChildren(getChildren())
+    setMeasurements(getMeasurements())
+  }, [])
+
+  const totalChildren = children.length
+  const measuredCount = children.filter(c => c.measurementCount > 0).length
+  const unmeasured = Math.max(0, totalChildren - measuredCount)
+  const percentage = totalChildren > 0 ? Number(((measuredCount / totalChildren) * 100).toFixed(1)) : 0
+
+  const childMap = new Map(children.map(c => [Number(c.id), c]))
+  const latestMeasurements = measurements.slice(0, 5).map(m => {
+    const child = childMap.get(Number(m.childId))
+    return {
+      id: child?.id ?? m.childId,
+      measurementId: m.id,
+      name: child?.name || 'Balita',
+      nik: child?.nik || '-',
+      gender: child?.gender || 'L',
+      ageMonths: m.ageMonths ?? child?.ageMonths ?? 0,
+      parentName: child?.parentName || '-',
+      weight: m.weight,
+      height: m.height,
+      status: m.status || 'baik'
     }
-  ])
+  })
 
   return (
     <div className={styles.dashboard}>
@@ -62,26 +40,26 @@ function Dashboard() {
         <div className={styles.gradientCard}>
           <div className={styles.cardContent}>
             <h3 className={styles.cardTitle}>Cakupan Penimbangan</h3>
-            <div className={styles.percentage}>{stats.coverage.percentage}%</div>
+            <div className={styles.percentage}>{percentage}%</div>
             
             <div className={styles.progressBar}>
               <div 
                 className={styles.progressFill} 
-                style={{ width: `${stats.coverage.percentage}%` }}
+                style={{ width: `${percentage}%` }}
               />
             </div>
             
             <div className={styles.summary}>
-              <span className={styles.bold}>{stats.coverage.measured}</span>
+              <span className={styles.bold}>{measuredCount}</span>
               <span> dari </span>
-              <span>{stats.coverage.total} balita</span>
+              <span>{totalChildren} balita</span>
             </div>
           </div>
         </div>
 
         <StatsCard
           title="Total Balita"
-          value={stats.totalChildren}
+          value={totalChildren}
           description="balita terdaftar"
           link="Data balita"
           to="/data-balita"
@@ -91,8 +69,8 @@ function Dashboard() {
 
         <StatsCard
           title="Belum Diukur"
-          value={stats.unmeasured}
-          description="balita perlu kunjungan"
+          value={unmeasured}
+          description={unmeasured === 0 ? 'semua sudah terukur' : 'balita perlu kunjungan'}
           link="Ukur sekarang"
           to="/ukur-sekarang"
           iconBg="var(--color-success-100)"
@@ -111,7 +89,7 @@ function Dashboard() {
 
         <div className={styles.measurementList}>
           {latestMeasurements.map(item => (
-            <MeasurementItem key={item.id} data={item} />
+            <MeasurementItem key={item.measurementId} data={item} />
           ))}
         </div>
       </div>
@@ -148,27 +126,8 @@ function StatsCard({ title, value, description, link, to, iconBg, icon }) {
 
 function MeasurementItem({ data }) {
   const navigate = useNavigate()
-  const statusStyles = {
-    baik: { bg: 'var(--color-success-100)', color: 'var(--color-success-700)', text: 'Baik' },
-    kurang: { bg: 'var(--color-warning-100)', color: 'var(--color-warning-700)', text: 'Kurang' },
-    risiko: { bg: 'var(--color-error-200)', color: 'var(--color-error-700)', text: 'Risiko' }
-  }
-
-  const genderStyles = {
-    L: { 
-      containerBg: 'var(--color-primary-50)', 
-      boxBg: 'var(--color-primary-100)', 
-      color: 'var(--color-primary-800)' 
-    },
-    P: { 
-      containerBg: 'var(--color-error-50)', 
-      boxBg: 'var(--color-error-100)', 
-      color: 'var(--color-error-900)' 
-    }
-  }
-
-  const status = statusStyles[data.status]
-  const gender = genderStyles[data.gender]
+  const status = getStatusMeta(data.status)
+  const gender = getGenderMeta(data.gender)
 
   return (
     <div
@@ -196,7 +155,7 @@ function MeasurementItem({ data }) {
       </div>
 
       <div className={styles.statusBadge} style={{ background: status.bg, color: status.color }}>
-        {status.text}
+        {status.shortLabel}
       </div>
     </div>
   )

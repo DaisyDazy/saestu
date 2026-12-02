@@ -1,119 +1,40 @@
 import { useState, useEffect, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import styles from './DataBalita.module.css'
 import TambahBalitaModal from '../components/TambahBalitaModal'
-
-function calcAgeMonths(birthDateStr) {
-  if (!birthDateStr) return 0
-  const birth = new Date(birthDateStr)
-  if (Number.isNaN(birth.getTime())) return 0
-  const now = new Date()
-  return Math.max(
-    0,
-    (now.getFullYear() - birth.getFullYear()) * 12 + (now.getMonth() - birth.getMonth())
-  )
-}
-
-function formatParentName(parentName, parentType) {
-  if (!parentName) return '-'
-  if (/^(ibu|bapak|pak|bu)\s/i.test(parentName)) return parentName
-  return `${parentType === 'ayah' ? 'Bapak' : 'Ibu'} ${parentName}`
-}
-
-function mapChildFromApi(c) {
-  return {
-    id: c.id,
-    name: c.name,
-    nik: c.nik,
-    gender: c.gender,
-    ageMonths: calcAgeMonths(c.birth_date),
-    parentName: formatParentName(c.parent_name, c.parent_type),
-    weight: c.latest_weight_grams ? Number((c.latest_weight_grams / 1000).toFixed(1)) : 0,
-    height: c.latest_length_cm ? Number(c.latest_length_cm.toFixed(1)) : 0,
-    status: 'baik',
-    createdAt: c.created_at
-  }
-}
-
-const INITIAL_CHILDREN = [
-  {
-    id: 1,
-    name: 'Muhammad Arka Pratama',
-    nik: '3404071505250001',
-    gender: 'L',
-    ageMonths: 14,
-    parentName: 'Ibu Rina Kusuma',
-    weight: 9.8,
-    height: 76.2,
-    status: 'baik',
-    createdAt: '2026-11-30T00:00:00Z'
-  },
-  {
-    id: 2,
-    name: 'Aisyah Huwwaida',
-    nik: '3404072009250002',
-    gender: 'P',
-    ageMonths: 12,
-    parentName: 'Ibu Arinal Khusna',
-    weight: 9.2,
-    height: 72.2,
-    status: 'kurang',
-    createdAt: '2026-11-29T00:00:00Z'
-  },
-  {
-    id: 3,
-    name: 'Bima Sakti Nugroho',
-    nik: '3404071002250003',
-    gender: 'L',
-    ageMonths: 21,
-    parentName: 'Bapak Hendra Nugroho',
-    weight: 10.6,
-    height: 81.0,
-    status: 'baik',
-    createdAt: '2026-11-28T00:00:00Z'
-  },
-  {
-    id: 4,
-    name: 'Siti Zahra Ramadhani',
-    nik: '3404070507250004',
-    gender: 'P',
-    ageMonths: 16,
-    parentName: 'Ibu Dewi Lestari',
-    weight: 8.6,
-    height: 72.8,
-    status: 'kurang',
-    createdAt: '2026-11-27T00:00:00Z'
-  },
-  {
-    id: 5,
-    name: 'Rayyan Alfarizi',
-    nik: '3404071811250005',
-    gender: 'L',
-    ageMonths: 12,
-    parentName: 'Ibu Fitriani',
-    weight: 8.5,
-    height: 69.8,
-    status: 'risiko',
-    createdAt: '2026-11-26T00:00:00Z'
-  }
-]
+import {
+  getChildren,
+  addChild,
+  mergeApiChildren,
+  getStatusMeta,
+  getGenderMeta
+} from '../utils/saestuStorage'
 
 function DataBalita() {
-  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const [isModalOpen, setIsModalOpen] = useState(false)
-  const [children, setChildren] = useState(INITIAL_CHILDREN)
-  const [searchQuery, setSearchQuery] = useState('')
+  const [children, setChildren] = useState(() => getChildren())
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') || '')
   const [sortOrder, setSortOrder] = useState('terbaru')
   const [statusFilter, setStatusFilter] = useState('semua')
   const [activeTab, setActiveTab] = useState('semua')
+  const [toastChildName, setToastChildName] = useState(null)
+
+  useEffect(() => {
+    const qParam = searchParams.get('q')
+    if (qParam !== null) {
+      setSearchQuery(qParam)
+    }
+  }, [searchParams])
 
   useEffect(() => {
     let active = true
+    setChildren(getChildren())
     fetch('/api/v1/children')
       .then(res => (res.ok ? res.json() : null))
       .then(data => {
         if (active && Array.isArray(data) && data.length > 0) {
-          setChildren(data.map(mapChildFromApi))
+          setChildren(mergeApiChildren(data))
         }
       })
       .catch(() => {})
@@ -121,21 +42,21 @@ function DataBalita() {
   }, [])
 
   const handleAddChild = (formData) => {
-    const newChild = {
-      id: Date.now(),
-      name: formData.name,
-      nik: formData.nik,
-      gender: formData.gender,
-      ageMonths: calcAgeMonths(formData.birthDate),
-      parentName: formatParentName(formData.parentName, formData.parentType || 'ibu'),
-      weight: parseFloat(formData.birthWeight) || 0,
-      height: parseFloat(formData.birthHeight) || 0,
-      status: 'baik',
-      createdAt: new Date().toISOString()
-    }
-    setChildren(prev => [newChild, ...prev])
+    const saved = addChild(formData)
+    setChildren(getChildren())
     setIsModalOpen(false)
+    setToastChildName(saved.name)
+    setTimeout(() => {
+      setToastChildName(prev => (prev === saved.name ? null : prev))
+    }, 3500)
   }
+
+  const tabCounts = useMemo(() => ({
+    semua: children.length,
+    baik: children.filter(c => c.status === 'baik').length,
+    kurang: children.filter(c => c.status === 'kurang').length,
+    risiko: children.filter(c => c.status === 'risiko').length
+  }), [children])
 
   const filteredChildren = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
@@ -160,6 +81,26 @@ function DataBalita() {
 
   return (
     <div className={styles.container}>
+      {toastChildName && (
+        <div className={styles.successToast}>
+          <Icon name="check-circle" />
+          <div>
+            <div className={styles.toastTitle}>Balita Terdaftar</div>
+            <div className={styles.toastDesc}>
+              {toastChildName} berhasil ditambahkan.
+            </div>
+          </div>
+          <button
+            type="button"
+            className={styles.toastClose}
+            onClick={() => setToastChildName(null)}
+            aria-label="Tutup notifikasi"
+          >
+            <Icon name="close" />
+          </button>
+        </div>
+      )}
+
       <div className={styles.pageHeader}>
         <div>
           <h2 className={styles.pageTitle}>Manajemen Balita</h2>
@@ -209,27 +150,27 @@ function DataBalita() {
       <div className={styles.tabs}>
         <button 
           className={`${styles.tab} ${activeTab === 'semua' ? styles.active : ''}`}
-          onClick={() => setActiveTab('semua')}
+          onClick={() => { setActiveTab('semua'); setStatusFilter('semua') }}
         >
-          Semua
+          Semua ({tabCounts.semua})
         </button>
         <button 
           className={`${styles.tab} ${activeTab === 'baik' ? styles.active : ''}`}
-          onClick={() => setActiveTab('baik')}
+          onClick={() => { setActiveTab('baik'); setStatusFilter('baik') }}
         >
-          Gizi Baik
+          Gizi Baik ({tabCounts.baik})
         </button>
         <button 
           className={`${styles.tab} ${activeTab === 'kurang' ? styles.active : ''}`}
-          onClick={() => setActiveTab('kurang')}
+          onClick={() => { setActiveTab('kurang'); setStatusFilter('kurang') }}
         >
-          Kurang
+          Kurang ({tabCounts.kurang})
         </button>
         <button 
           className={`${styles.tab} ${activeTab === 'risiko' ? styles.active : ''}`}
-          onClick={() => setActiveTab('risiko')}
+          onClick={() => { setActiveTab('risiko'); setStatusFilter('risiko') }}
         >
-          Risiko Stunting
+          Risiko Stunting ({tabCounts.risiko})
         </button>
       </div>
 
@@ -253,27 +194,8 @@ function DataBalita() {
 
 function ChildListItem({ data }) {
   const navigate = useNavigate()
-  const statusStyles = {
-    baik: { bg: 'var(--color-success-100)', color: 'var(--color-success-700)', text: 'Baik' },
-    kurang: { bg: 'var(--color-warning-100)', color: 'var(--color-warning-700)', text: 'Kurang' },
-    risiko: { bg: 'var(--color-error-200)', color: 'var(--color-error-700)', text: 'Risiko' }
-  }
-
-  const genderStyles = {
-    L: { 
-      containerBg: 'var(--color-primary-50)', 
-      boxBg: 'var(--color-primary-100)', 
-      color: 'var(--color-primary-800)' 
-    },
-    P: { 
-      containerBg: 'var(--color-error-50)', 
-      boxBg: 'var(--color-error-100)', 
-      color: 'var(--color-error-900)' 
-    }
-  }
-
-  const status = statusStyles[data.status]
-  const gender = genderStyles[data.gender]
+  const status = getStatusMeta(data.status)
+  const gender = getGenderMeta(data.gender)
 
   return (
     <div className={styles.listItem} onClick={() => navigate(`/detail-balita/${data.id}`, { state: { child: data } })}>
@@ -298,7 +220,7 @@ function ChildListItem({ data }) {
       </div>
 
       <div className={styles.statusBadge} style={{ background: status.bg, color: status.color }}>
-        {status.text}
+        {status.shortLabel}
       </div>
 
       <Icon name="chevron-right" />
@@ -323,6 +245,18 @@ function Icon({ name }) {
     'chevron-right': (
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
         <polyline points="9 18 15 12 9 6"/>
+      </svg>
+    ),
+    'check-circle': (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+        <polyline points="22 4 12 14.01 9 11.01"/>
+      </svg>
+    ),
+    'close': (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <line x1="18" y1="6" x2="6" y2="18"/>
+        <line x1="6" y1="6" x2="18" y2="18"/>
       </svg>
     )
   }

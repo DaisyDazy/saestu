@@ -1,24 +1,7 @@
 import { useState, useEffect } from 'react'
 import styles from './PilihBalitaModal.module.css'
 import TambahBalitaModal from './TambahBalitaModal'
-
-function calcAgeText(birthDateStr) {
-  if (!birthDateStr) return '0 bulan'
-  const birth = new Date(birthDateStr)
-  if (Number.isNaN(birth.getTime())) return '0 bulan'
-  const now = new Date()
-  const months = Math.max(
-    0,
-    (now.getFullYear() - birth.getFullYear()) * 12 + (now.getMonth() - birth.getMonth())
-  )
-  return `${months} bulan`
-}
-
-function formatParentName(parentName, parentType) {
-  if (!parentName) return '-'
-  if (/^(ibu|bapak|pak|bu)\s/i.test(parentName)) return parentName
-  return `${parentType === 'ayah' ? 'Bapak' : 'Ibu'} ${parentName}`
-}
+import { getChildren, addChild, mergeApiChildren } from '../utils/saestuStorage'
 
 function mapChildForModal(c) {
   return {
@@ -26,52 +9,26 @@ function mapChildForModal(c) {
     name: c.name,
     nik: c.nik,
     gender: c.gender,
-    age: calcAgeText(c.birth_date),
-    parentName: formatParentName(c.parent_name, c.parent_type)
+    age: `${c.ageMonths ?? 0} bulan`,
+    parentName: c.parentName
   }
 }
-
-const INITIAL_MODAL_CHILDREN = [
-  {
-    id: 1,
-    name: 'Muhammad Arka Pratama',
-    nik: '3404071505250001',
-    gender: 'L',
-    age: '14 bulan',
-    parentName: 'Ibu Rina Kusuma'
-  },
-  {
-    id: 2,
-    name: 'Aisyah Huwwaida',
-    nik: '3404072009250002',
-    gender: 'P',
-    age: '12 bulan',
-    parentName: 'Ibu Arinal Khusna'
-  },
-  {
-    id: 3,
-    name: 'Bima Sakti Nugroho',
-    nik: '3404071002250003',
-    gender: 'L',
-    age: '21 bulan',
-    parentName: 'Bapak Hendra Nugroho'
-  }
-]
 
 function PilihBalitaModal({ isOpen, onClose, onSelect }) {
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedId, setSelectedId] = useState(null)
   const [showTambahBalita, setShowTambahBalita] = useState(false)
-  const [children, setChildren] = useState(INITIAL_MODAL_CHILDREN)
+  const [children, setChildren] = useState(() => getChildren().map(mapChildForModal))
 
   useEffect(() => {
     if (!isOpen) return
     let active = true
+    setChildren(getChildren().map(mapChildForModal))
     fetch('/api/v1/children')
       .then(res => (res.ok ? res.json() : null))
       .then(data => {
         if (active && Array.isArray(data) && data.length > 0) {
-          setChildren(data.map(mapChildForModal))
+          setChildren(mergeApiChildren(data).map(mapChildForModal))
         }
       })
       .catch(() => {})
@@ -84,16 +41,9 @@ function PilihBalitaModal({ isOpen, onClose, onSelect }) {
   )
 
   const handleAddChild = (formData) => {
-    const newChild = {
-      id: Date.now(),
-      name: formData.name,
-      nik: formData.nik,
-      gender: formData.gender,
-      age: calcAgeText(formData.birthDate),
-      parentName: formatParentName(formData.parentName, formData.parentType || 'ibu')
-    }
-    setChildren(prev => [newChild, ...prev])
-    setSelectedId(newChild.id)
+    const saved = addChild(formData)
+    setChildren(getChildren().map(mapChildForModal))
+    setSelectedId(saved.id)
     setShowTambahBalita(false)
   }
 

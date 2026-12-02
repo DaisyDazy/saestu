@@ -1,17 +1,31 @@
-import { useLocation } from 'react-router-dom'
+import { useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import styles from './TopHeader.module.css'
 
-function TopHeader() {
-  const location = useLocation()
-  
+function resolvePageTitle(pathname) {
+  if (pathname.startsWith('/detail-balita')) return 'Detail Balita'
+  if (pathname.startsWith('/hasil-pengukuran')) return 'Hasil Pengukuran'
   const pageTitles = {
     '/dashboard': 'Dashboard',
     '/data-balita': 'Data Balita',
     '/laporan': 'Laporan',
     '/ukur-sekarang': 'Ukur Sekarang'
   }
+  return pageTitles[pathname] || 'Dashboard'
+}
 
-  const title = pageTitles[location.pathname] || 'Dashboard'
+function TopHeader() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [searchText, setSearchText] = useState('')
+
+  const title = resolvePageTitle(location.pathname)
+
+  const handleSearchSubmit = (e) => {
+    e.preventDefault()
+    const query = searchText.trim()
+    navigate(query ? `/data-balita?q=${encodeURIComponent(query)}` : '/data-balita')
+  }
 
   return (
     <header className={styles.header}>
@@ -19,12 +33,22 @@ function TopHeader() {
         <h1 className={styles.title}>{title}</h1>
         
         <div className={styles.actions}>
-          <div className={styles.searchInput}>
+          <form className={styles.searchInput} onSubmit={handleSearchSubmit}>
             <Icon name="search" />
-            <input type="text" placeholder="Cari" />
-          </div>
+            <input
+              type="text"
+              placeholder="Cari nama atau NIK..."
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+            />
+          </form>
           
-          <button className={styles.notificationBtn}>
+          <button
+            type="button"
+            className={styles.notificationBtn}
+            title="Lihat laporan pengukuran"
+            onClick={() => navigate('/laporan')}
+          >
             <Icon name="bell" />
           </button>
         </div>

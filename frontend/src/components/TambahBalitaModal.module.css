@@ -187,7 +187,12 @@
 }
 
 .input::placeholder {
-  color: var(--color-neutral-400);
+  color: var(--color-gray-04);
+  opacity: 1;
+}
+
+.input[type="date"][value=""] {
+  color: var(--color-gray-04);
 }
 
 .inputNumber {
@@ -211,7 +216,7 @@
 .dateInput svg {
   position: absolute;
   left: 12px;
-  color: var(--color-neutral-400);
+  color: var(--color-gray-04);
   pointer-events: none;
 }
 
@@ -229,7 +234,7 @@
 .emailInput svg {
   position: absolute;
   left: 12px;
-  color: var(--color-neutral-400);
+  color: var(--color-gray-04);
   pointer-events: none;
 }
 

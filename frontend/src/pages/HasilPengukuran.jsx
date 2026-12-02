@@ -1,6 +1,13 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import styles from './HasilPengukuran.module.css'
+import {
+  addMeasurement,
+  getChildById,
+  getMeasurementsForChild,
+  computeGrowthAssessment,
+  getStatusMeta
+} from '../utils/saestuStorage'
 
 const ASI_OPTIONS = [
   { value: 'eksklusif', label: 'ASI eksklusif (0-6 bulan)' },
@@ -67,10 +74,14 @@ function HasilPengukuran() {
   const location = useLocation()
   const { childData, measurementData } = location.state || {}
 
+  const storedChild = childData?.id ? getChildById(childData.id) : null
+  const previousMeasurement = childData?.id ? getMeasurementsForChild(childData.id)[0] : null
+  const activeChild = childData || storedChild
+
   const [formData, setFormData] = useState({
-    weight: measurementData?.weight || '',
-    height: measurementData?.height || '',
-    headCircumference: measurementData?.headCircumference || '',
+    weight: measurementData?.weight ?? storedChild?.weight ?? 9.1,
+    height: measurementData?.height ?? storedChild?.height ?? 76.2,
+    headCircumference: measurementData?.headCircumference ?? storedChild?.headCircumference ?? 46.5,
     // ASI dan MP-ASI
     asiStatus: 'eksklusif',
     asiNote: '',
@@ -91,6 +102,14 @@ function HasilPengukuran() {
   })
 
   const [showSuccess, setShowSuccess] = useState(false)
+  const [isSavedView, setIsSavedView] = useState(false)
+  const [showAiPreview, setShowAiPreview] = useState(false)
+
+  useEffect(() => {
+    if (!activeChild) {
+      navigate('/ukur-sekarang', { replace: true })
+    }
+  }, [activeChild, navigate])
 
   const handleChange = (e) => {
     const { name, value } = e.target
@@ -111,22 +130,59 @@ function HasilPengukuran() {
     })
   }
 
-  const handleSave = () => {
-    // Save to backend
-    console.log('Saving measurement:', formData)
-    setShowSuccess(true)
-    
-    setTimeout(() => {
-      navigate(`/detail-balita/${childData?.id}`, { 
-        state: { showSuccessMessage: true } 
-      })
-    }, 2000)
+  const ageMonths = storedChild?.ageMonths ?? (parseInt(activeChild?.age, 10) || 12)
+  const assessment = computeGrowthAssessment({
+    weight: formData.weight,
+    height: formData.height,
+    ageMonths
+  })
+  const statusMeta = getStatusMeta(assessment.status)
+
+  const formatDelta = (current, prev, unit) => {
+    if (prev === null || prev === undefined) return 'Pengukuran pertama'
+    const diff = Number((parseFloat(current || 0) - parseFloat(prev || 0)).toFixed(1))
+    if (diff === 0) return 'Sama dengan bulan lalu'
+    return `${diff > 0 ? '+' : ''}${diff} ${unit} dari bulan lalu`
   }
 
-  if (!childData) {
-    navigate('/ukur-sekarang')
+  const handleSave = () => {
+    if (!activeChild) return
+    addMeasurement(activeChild.id, {
+      weight: formData.weight,
+      height: formData.height,
+      headCircumference: formData.headCircumference,
+      status: assessment.status,
+      method: measurementData?.image ? 'AI Vision' : 'Manual / IoT',
+      kia: {
+        asiStatus: formData.asiStatus,
+        mpasiStatus: formData.mpasiStatus,
+        mpasiFrequency: formData.mpasiFrequency,
+        vitaminAStatus: formData.vitaminAStatus,
+        vitaminADose: formData.vitaminADose,
+        immunizationStatus: formData.immunizationStatus,
+        immunizationType: formData.immunizationType
+      }
+    })
+    setShowSuccess(true)
+    setIsSavedView(true)
+  }
+
+  if (!activeChild) {
     return null
   }
+
+  const savedDateLabel = new Date().toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  })
+
+  const asiSummary = ASI_OPTIONS.find(o => o.value === formData.asiStatus)?.label || '-'
+  const mpasiSummary = MPASI_OPTIONS.find(o => o.value === formData.mpasiStatus)?.label || '-'
+  const vitASummary = formData.vitaminAStatus === 'sudah'
+    ? `Sudah diberikan (${formData.vitaminADose === 'merah' ? 'Kapsul Merah' : 'Kapsul Biru'})`
+    : 'Belum diberikan'
+  const immunSummary = IMMUNIZATION_OPTIONS.find(o => o.value === formData.immunizationStatus)?.label || '-'
 
   return (
     <div className={styles.pageContainer}>
@@ -137,7 +193,7 @@ function HasilPengukuran() {
           <div>
             <div className={styles.toastTitle}>Berhasil Tersimpan</div>
             <div className={styles.toastDesc}>
-              Pengukuran {childData.name} tanggal 24 November 2026 berhasil ditambahkan.
+              Pengukuran {activeChild.name} tanggal {savedDateLabel} berhasil ditambahkan.
             </div>
           </div>
           <button className={styles.toastClose} onClick={() => setShowSuccess(false)}>
@@ -152,7 +208,10 @@ function HasilPengukuran() {
           Data Balita
         </button>
         <Icon name="chevron-right" />
-        <button onClick={() => navigate('/detail-balita')} className={styles.breadcrumbLink}>
+        <button
+          onClick={() => navigate(`/detail-balita/${activeChild.id}`, { state: { child: storedChild || activeChild } })}
+          className={styles.breadcrumbLink}
+        >
           Detail Balita
         </button>
         <Icon name="chevron-right" />
@@ -162,15 +221,15 @@ function HasilPengukuran() {
       {/* Header */}
       <div className={styles.headerCard}>
         <div className={styles.headerInfo}>
-          <h1 className={styles.childName}>{childData.name}</h1>
+          <h1 className={styles.childName}>{activeChild.name}</h1>
           <div className={styles.childMeta}>
             <span className={styles.ageBadge}>
-              <span className={styles.genderIcon}>{childData.gender}</span>
-              {childData.age}
+              <span className={styles.genderIcon}>{activeChild.gender}</span>
+              {activeChild.age || `${ageMonths} bulan`}
             </span>
-            <span>• {childData.nik}</span>
-            <span>• {childData.parentName}</span>
-            <span>• Terakhir: {new Date().toLocaleDateString('id-ID')} ({formData.weight} kg / {formData.height} cm)</span>
+            <span>• {activeChild.nik}</span>
+            <span>• {activeChild.parentName}</span>
+            <span>• Terakhir: {savedDateLabel} ({formData.weight} kg / {formData.height} cm)</span>
           </div>
         </div>
       </div>
@@ -179,67 +238,112 @@ function HasilPengukuran() {
       <div className={styles.measurementGrid}>
         <div className={styles.measurementCard}>
           <div className={styles.cardLabel}>Berat Badan (BB)</div>
-          <div className={styles.measurementValue}>
-            <button type="button" className={styles.adjustBtn} onClick={() => handleAdjust('weight', -0.1)}>
-              <Icon name="chevron-down" />
-            </button>
-            <input
-              type="number"
-              name="weight"
-              value={formData.weight}
-              onChange={handleChange}
-              className={styles.valueInput}
-              step="0.1"
-            />
-            <span className={styles.unit}>kg</span>
-            <button type="button" className={styles.adjustBtn} onClick={() => handleAdjust('weight', 0.1)}>
-              <Icon name="chevron-up" />
-            </button>
-          </div>
+          {isSavedView ? (
+            <>
+              <div className={styles.savedMetricValue}>{formData.weight} kg</div>
+              <div className={styles.savedDelta}>{formatDelta(formData.weight, previousMeasurement?.weight, 'kg')}</div>
+            </>
+          ) : (
+            <div className={styles.measurementValue}>
+              <button type="button" className={styles.adjustBtn} onClick={() => handleAdjust('weight', -0.1)}>
+                <Icon name="chevron-down" />
+              </button>
+              <input
+                type="number"
+                name="weight"
+                value={formData.weight}
+                onChange={handleChange}
+                className={styles.valueInput}
+                step="0.1"
+              />
+              <span className={styles.unit}>kg</span>
+              <button type="button" className={styles.adjustBtn} onClick={() => handleAdjust('weight', 0.1)}>
+                <Icon name="chevron-up" />
+              </button>
+            </div>
+          )}
         </div>
 
         <div className={styles.measurementCard}>
           <div className={styles.cardLabel}>Panjang Badan (PB)</div>
-          <div className={styles.measurementValue}>
-            <button type="button" className={styles.adjustBtn} onClick={() => handleAdjust('height', -0.1)}>
-              <Icon name="chevron-down" />
-            </button>
-            <input
-              type="number"
-              name="height"
-              value={formData.height}
-              onChange={handleChange}
-              className={styles.valueInput}
-              step="0.1"
-            />
-            <span className={styles.unit}>cm</span>
-            <button type="button" className={styles.adjustBtn} onClick={() => handleAdjust('height', 0.1)}>
-              <Icon name="chevron-up" />
-            </button>
-          </div>
+          {isSavedView ? (
+            <>
+              <div className={styles.savedMetricValue}>{formData.height} cm</div>
+              <div className={styles.savedDelta}>{formatDelta(formData.height, previousMeasurement?.height, 'cm')}</div>
+            </>
+          ) : (
+            <div className={styles.measurementValue}>
+              <button type="button" className={styles.adjustBtn} onClick={() => handleAdjust('height', -0.1)}>
+                <Icon name="chevron-down" />
+              </button>
+              <input
+                type="number"
+                name="height"
+                value={formData.height}
+                onChange={handleChange}
+                className={styles.valueInput}
+                step="0.1"
+              />
+              <span className={styles.unit}>cm</span>
+              <button type="button" className={styles.adjustBtn} onClick={() => handleAdjust('height', 0.1)}>
+                <Icon name="chevron-up" />
+              </button>
+            </div>
+          )}
         </div>
 
         <div className={styles.measurementCard}>
           <div className={styles.cardLabel}>Lingkar Kepala (LK)</div>
-          <div className={styles.measurementValue}>
-            <button type="button" className={styles.adjustBtn} onClick={() => handleAdjust('headCircumference', -0.1)}>
-              <Icon name="chevron-down" />
-            </button>
-            <input
-              type="number"
-              name="headCircumference"
-              value={formData.headCircumference}
-              onChange={handleChange}
-              className={styles.valueInput}
-              step="0.1"
-            />
-            <span className={styles.unit}>cm</span>
-            <button type="button" className={styles.adjustBtn} onClick={() => handleAdjust('headCircumference', 0.1)}>
-              <Icon name="chevron-up" />
-            </button>
-          </div>
+          {isSavedView ? (
+            <>
+              <div className={styles.savedMetricValue}>{formData.headCircumference} cm</div>
+              <div className={styles.savedDelta}>{formatDelta(formData.headCircumference, previousMeasurement?.headCircumference, 'cm')}</div>
+            </>
+          ) : (
+            <div className={styles.measurementValue}>
+              <button type="button" className={styles.adjustBtn} onClick={() => handleAdjust('headCircumference', -0.1)}>
+                <Icon name="chevron-down" />
+              </button>
+              <input
+                type="number"
+                name="headCircumference"
+                value={formData.headCircumference}
+                onChange={handleChange}
+                className={styles.valueInput}
+                step="0.1"
+              />
+              <span className={styles.unit}>cm</span>
+              <button type="button" className={styles.adjustBtn} onClick={() => handleAdjust('headCircumference', 0.1)}>
+                <Icon name="chevron-up" />
+              </button>
+            </div>
+          )}
         </div>
       </div>
+
+      {/* Visualisasi Deteksi AI Vision */}
+      {measurementData?.image && (
+        <div className={styles.aiPreviewSection}>
+          <div className={styles.aiPreviewHeader}>
+            <div>
+              <h2 className={styles.sectionTitle}>Visualisasi Deteksi Panjang Badan (AI Vision)</h2>
+              <p className={styles.sectionDesc}>Hasil segmentasi dan estimasi panjang badan dari gambar yang diunggah</p>
+            </div>
+            <button
+              type="button"
+              className={styles.togglePreviewBtn}
+              onClick={() => setShowAiPreview(prev => !prev)}
+            >
+              {showAiPreview ? 'Sembunyikan Foto' : 'Tampilkan Foto'}
+            </button>
+          </div>
+          {showAiPreview && (
+            <div className={styles.aiPreviewBox}>
+              <img src={measurementData.image} alt="Hasil anotasi AI Vision" className={styles.aiPreviewImage} />
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Kalkulasi Awal */}
       <div className={styles.calculationSection}>
@@ -248,33 +352,71 @@ function HasilPengukuran() {
 
         <div className={styles.statusRow}>
           <span className={styles.statusLabel}>Status Gizi Sementara:</span>
-          <span className={styles.statusBadge}>Gizi Baik</span>
+          <span className={styles.statusBadge} style={{ background: statusMeta.bg, color: statusMeta.color }}>
+            {statusMeta.fullLabel}
+          </span>
           <span className={styles.referenceText}>Rujukan: Indeks Antropometri Anak 0-59 Bulan</span>
         </div>
 
         <div className={styles.indeksGrid}>
           <div className={styles.indeksCard}>
             <div className={styles.indeksLabel}>Indeks BB/U</div>
-            <div className={styles.indeksValue}>-0.2 SD</div>
-            <div className={styles.indeksStatus}>Berat Badan Normal</div>
+            <div className={styles.indeksValue}>{assessment.bbZ}</div>
+            <div className={styles.indeksStatus} style={{ color: statusMeta.color }}>
+              {assessment.status === 'baik' ? 'Berat Badan Normal' : 'Perlu Pemantauan BB'}
+            </div>
           </div>
           <div className={styles.indeksCard}>
             <div className={styles.indeksLabel}>Indeks PB/U</div>
-            <div className={styles.indeksValue}>+0.1 SD</div>
-            <div className={styles.indeksStatus}>Tinggi Badan Normal</div>
+            <div className={styles.indeksValue}>{assessment.pbZ}</div>
+            <div className={styles.indeksStatus} style={{ color: statusMeta.color }}>
+              {assessment.status === 'risiko' ? 'Risiko Pendek' : 'Tinggi Badan Normal'}
+            </div>
           </div>
           <div className={styles.indeksCard}>
             <div className={styles.indeksLabel}>Indeks BB/PB</div>
-            <div className={styles.indeksValue}>-0.4 SD</div>
-            <div className={styles.indeksStatus}>Gizi Baik (Optimal)</div>
+            <div className={styles.indeksValue}>{assessment.bbPbZ}</div>
+            <div className={styles.indeksStatus} style={{ color: statusMeta.color }}>
+              {statusMeta.fullLabel}
+            </div>
           </div>
         </div>
       </div>
 
-      {/* KIA Forms */}
-      <div className={styles.kiaSection}>
-        <h2 className={styles.sectionTitle}>Pemeriksaan Tambahan dan Asupan KIA</h2>
-        <p className={styles.sectionDesc}>Pastikan kelengkapan suplemen dan riwayat nutrisi balita telah sesuai buku KIA sebelum finalisasi.</p>
+      {/* KIA Forms or Saved Summary */}
+      {isSavedView ? (
+        <div className={styles.kiaSection}>
+          <h2 className={styles.sectionTitle}>Pemeriksaan Tambahan dan Asupan KIA</h2>
+          <p className={styles.sectionDesc}>Ringkasan suplemen dan riwayat nutrisi balita yang telah disimpan.</p>
+
+          <div className={styles.kiaGrid}>
+            <div className={styles.kiaSummaryCard}>
+              <h3 className={styles.kiaSummaryTitle}>ASI dan MP-ASI</h3>
+              <div className={styles.kiaSummaryValue}>{asiSummary}</div>
+              <div className={styles.kiaSummarySub}>MP-ASI: {mpasiSummary} ({formData.mpasiFrequency}x/hari)</div>
+            </div>
+            <div className={styles.kiaSummaryCard}>
+              <h3 className={styles.kiaSummaryTitle}>Kapsul Vitamin A</h3>
+              <div className={styles.kiaSummaryValue}>{vitASummary}</div>
+              <div className={styles.kiaSummarySub}>
+                {formData.vitaminAStatus === 'sudah'
+                  ? `Dosis ${formData.vitaminADose === 'merah' ? '200.000 IU' : '100.000 IU'}`
+                  : 'Jadwalkan pemberian'}
+              </div>
+            </div>
+            <div className={styles.kiaSummaryCard}>
+              <h3 className={styles.kiaSummaryTitle}>Riwayat Imunisasi</h3>
+              <div className={styles.kiaSummaryValue}>{immunSummary}</div>
+              <div className={styles.kiaSummarySub}>
+                {formData.immunizationType || 'Catatan imunisasi tersimpan'}
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className={styles.kiaSection}>
+          <h2 className={styles.sectionTitle}>Pemeriksaan Tambahan dan Asupan KIA</h2>
+          <p className={styles.sectionDesc}>Pastikan kelengkapan suplemen dan riwayat nutrisi balita telah sesuai buku KIA sebelum finalisasi.</p>
 
         <div className={styles.kiaGrid}>
           {/* ASI dan MP-ASI */}
@@ -414,16 +556,37 @@ function HasilPengukuran() {
             </div>
           </div>
         </div>
-      </div>
+        </div>
+      )}
 
       {/* Footer Actions */}
       <div className={styles.footerActions}>
-        <button className={styles.btnSecondary} onClick={() => navigate(-1)}>
-          Ukur Ulang
-        </button>
-        <button className={styles.btnPrimary} onClick={handleSave}>
-          Simpan
-        </button>
+        {isSavedView ? (
+          <>
+            <button type="button" className={styles.btnSecondary} onClick={() => navigate('/dashboard')}>
+              Kembali ke Dashboard
+            </button>
+            <button
+              type="button"
+              className={styles.btnSecondary}
+              onClick={() => navigate(`/detail-balita/${activeChild.id}`, { state: { child: getChildById(activeChild.id) } })}
+            >
+              Lihat Detail Balita
+            </button>
+            <button type="button" className={styles.btnPrimary} onClick={() => navigate('/ukur-sekarang')}>
+              Ukur Balita Berikutnya
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" className={styles.btnSecondary} onClick={() => navigate(-1)}>
+              Ukur Ulang
+            </button>
+            <button type="button" className={styles.btnPrimary} onClick={handleSave}>
+              Simpan
+            </button>
+          </>
+        )}
       </div>
     </div>
   )

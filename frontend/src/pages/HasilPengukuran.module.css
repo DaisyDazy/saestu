@@ -14,7 +14,7 @@
   gap: 12px;
   padding: 16px 20px;
   background: var(--color-white);
-  border: 1px solid var(--color-success-200);
+  border: 1px solid var(--color-success-100);
   border-radius: var(--radius-lg);
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
   z-index: 1000;
@@ -34,7 +34,7 @@
 }
 
 .successToast svg:first-child {
-  color: var(--color-success-600);
+  color: var(--color-success-700);
   flex-shrink: 0;
   margin-top: 2px;
 }
@@ -54,7 +54,7 @@
 .toastClose {
   background: none;
   border: none;
-  color: var(--color-neutral-400);
+  color: var(--color-gray-04);
   cursor: pointer;
   padding: 0;
   margin-left: auto;
@@ -481,7 +481,12 @@
 }
 
 .input::placeholder {
-  color: var(--color-neutral-400);
+  color: var(--color-gray-04);
+  opacity: 1;
+}
+
+.input[type="date"][value=""] {
+  color: var(--color-gray-04);
 }
 
 /* Footer Actions */
@@ -520,7 +525,7 @@
 .btnSecondary {
   padding: 12px 32px;
   background: var(--color-white);
-  color: var(--color-neutral-700);
+  color: var(--color-neutral-600);
   border: 1px solid var(--color-neutral-200);
   border-radius: var(--radius-md);
   font-size: 14px;
@@ -531,8 +536,108 @@
 }
 
 .btnSecondary:hover {
-  border-color: var(--color-neutral-300);
+  border-color: var(--color-gray-03);
   background: var(--color-neutral-50);
+}
+
+/* AI Vision Preview & Saved Summary */
+.aiPreviewSection {
+  padding: 20px 24px;
+  background: var(--color-white);
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--radius-lg);
+  margin-bottom: 24px;
+}
+
+.aiPreviewHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.aiPreviewHeader .sectionDesc {
+  margin-bottom: 0;
+}
+
+.togglePreviewBtn {
+  padding: 8px 14px;
+  background: var(--color-neutral-50);
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 500;
+  font-family: var(--font-family);
+  color: var(--color-neutral-800);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all var(--transition-base);
+}
+
+.togglePreviewBtn:hover {
+  border-color: var(--color-primary-400);
+  color: var(--color-primary-700);
+  background: var(--color-primary-50);
+}
+
+.aiPreviewBox {
+  margin-top: 16px;
+  background: var(--color-neutral-900);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  max-height: 360px;
+}
+
+.aiPreviewImage {
+  max-width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+  display: block;
+}
+
+.savedMetricValue {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--color-neutral-900);
+  text-align: center;
+}
+
+.savedDelta {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-primary-700);
+  text-align: center;
+}
+
+.kiaSummaryCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px;
+  background: var(--color-neutral-50);
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--radius-md);
+}
+
+.kiaSummaryTitle {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-neutral-900);
+  margin-bottom: 4px;
+}
+
+.kiaSummaryValue {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-neutral-800);
+}
+
+.kiaSummarySub {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-success-700);
 }
 
 /* Responsive */

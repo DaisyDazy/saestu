@@ -1,98 +1,140 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate, useLocation, useParams } from 'react-router-dom'
 import styles from './DetailBalita.module.css'
-
-const FALLBACK_CHILDREN = {
-  1: {
-    name: 'Muhammad Arka Pratama',
-    nik: '3404071505250001',
-    gender: 'L',
-    ageMonths: 14,
-    parentName: 'Ibu Rina Kusuma',
-    birthDate: '15 Mei 2025 (14 bulan)',
-    birthWeight: '3.1 kg',
-    birthHeight: '49.0 cm',
-    address: 'Jl. Melati No. 7, Bandung',
-    email: 'rinakusuma@saestu.com',
-    phone: '085320202017',
-    weight: 9.8,
-    height: 76.2,
-    status: 'baik'
-  },
-  2: {
-    name: 'Aisyah Huwwaida',
-    nik: '3404072009250002',
-    gender: 'P',
-    ageMonths: 12,
-    parentName: 'Ibu Arinal Khusna',
-    birthDate: '20 September 2025 (12 bulan)',
-    birthWeight: '2.9 kg',
-    birthHeight: '48.0 cm',
-    address: 'Jl. Kenanga No. 12, Sleman',
-    email: 'arinalkhusna@saestu.com',
-    phone: '081234567890',
-    weight: 9.2,
-    height: 72.2,
-    status: 'kurang'
-  },
-  3: {
-    name: 'Aisyah Huwwaida',
-    nik: '340407012893821',
-    gender: 'P',
-    ageMonths: 8,
-    parentName: 'Arinal Khusna',
-    birthDate: '20 September 2025 (8 bulan)',
-    birthWeight: '2.9 kg',
-    birthHeight: '48.0 cm',
-    address: 'Jl. Kenanga No. 12, Sleman',
-    email: 'arinalkhusna@saestu.com',
-    phone: '081234567890',
-    weight: 9.2,
-    height: 72.2,
-    status: 'kurang'
-  }
-}
+import ConfirmDeleteModal from '../components/ConfirmDeleteModal'
+import {
+  getChildById,
+  getChildren,
+  getMeasurementsForChild,
+  updateChild,
+  deleteMeasurement,
+  getStatusMeta,
+  getGenderMeta,
+  formatDisplayDate,
+  computeGrowthAssessment
+} from '../utils/saestuStorage'
 
 function DetailBalita() {
   const navigate = useNavigate()
   const location = useLocation()
   const { id } = useParams()
   const [activeTab, setActiveTab] = useState('riwayat')
+  const [childRecord, setChildRecord] = useState(() => {
+    const byId = id ? getChildById(id) : null
+    return byId || location.state?.child || getChildren()[0] || null
+  })
+  const [measurements, setMeasurements] = useState(() => {
+    const targetId = id || location.state?.child?.id || 1
+    return getMeasurementsForChild(targetId)
+  })
+  const [deleteTarget, setDeleteTarget] = useState(null)
+  const [isEditOpen, setIsEditOpen] = useState(false)
+  const [editForm, setEditForm] = useState({})
+  const [toastMessage, setToastMessage] = useState(null)
 
-  const passedChild = location.state?.child || FALLBACK_CHILDREN[Number(id)]
-  const statusLabelMap = {
-    baik: 'Gizi Baik',
-    kurang: 'Gizi Kurang',
-    risiko: 'Risiko Stunting'
+  useEffect(() => {
+    const byId = id ? getChildById(id) : null
+    const resolved = byId || location.state?.child || getChildren()[0] || null
+    setChildRecord(resolved)
+    if (resolved?.id) {
+      setMeasurements(getMeasurementsForChild(resolved.id))
+    }
+  }, [id, location.state])
+
+  const showToast = (title, desc) => {
+    setToastMessage({ title, desc })
+    setTimeout(() => {
+      setToastMessage(prev => (prev?.desc === desc ? null : prev))
+    }, 3200)
   }
-  
-  const [measurements] = useState([
-    { id: 1, date: '15-11-2026', age: passedChild ? `${passedChild.ageMonths} bulan` : '18 bulan', weight: passedChild?.weight ?? 9.1, height: passedChild?.height ?? 76.2, status: passedChild?.status || 'baik', method: 'Timbangan IoT' },
-    { id: 2, date: '15-10-2026', age: passedChild ? `${Math.max(0, (passedChild.ageMonths || 14) - 1)} bulan` : '17 bulan', weight: Number(((passedChild?.weight ?? 9.1) - 0.3).toFixed(1)), height: Number(((passedChild?.height ?? 76.2) - 1.1).toFixed(1)), status: passedChild?.status || 'baik', method: 'Timbangan IoT' },
-    { id: 3, date: '15-09-2026', age: passedChild ? `${Math.max(0, (passedChild.ageMonths || 14) - 2)} bulan` : '16 bulan', weight: Number(((passedChild?.weight ?? 9.1) - 0.6).toFixed(1)), height: Number(((passedChild?.height ?? 76.2) - 2.3).toFixed(1)), status: passedChild?.status || 'baik', method: 'Timbangan IoT' },
-  ])
+
+  const latest = measurements[0]
+  const currentWeight = latest?.weight ?? childRecord?.weight ?? 0
+  const currentHeight = latest?.height ?? childRecord?.height ?? 0
+  const ageMonths = childRecord?.ageMonths ?? 14
+  const currentStatus = latest?.status || childRecord?.status || 'baik'
+
+  const statusMeta = getStatusMeta(currentStatus)
+  const genderMeta = getGenderMeta(childRecord?.gender || 'L')
+  const growth = computeGrowthAssessment({
+    weight: currentWeight,
+    height: currentHeight,
+    ageMonths
+  })
 
   const childData = {
-    name: passedChild?.name || 'Muhammad Arka Pratama',
-    nik: passedChild?.nik || '340407012893821',
-    gender: passedChild?.gender || 'L',
-    age: passedChild ? `${passedChild.ageMonths} bulan` : '18 bulan',
-    parentName: passedChild?.parentName || 'Ibu Rina Kusuma',
-    birthDate: passedChild?.birthDate || '15 Mei 2025 (18 bulan)',
-    birthWeight: passedChild?.birthWeight || '3.1 kg',
-    birthHeight: passedChild?.birthHeight || '49.0 cm',
-    address: passedChild?.address || 'Jalan Melati A7, Bandung',
-    email: passedChild?.email || 'rinakusuma@saestu.com',
-    phone: passedChild?.phone || '085320202017',
-    accountStatus: 'Aktif',
-    weight: passedChild?.weight ? `${passedChild.weight} kg` : '9.1 kg',
-    height: passedChild?.height ? `${passedChild.height} cm` : '76.2 cm',
-    zScore: '-1.82 SD',
-    status: statusLabelMap[passedChild?.status] || 'Gizi Baik'
+    id: childRecord?.id || Number(id) || 1,
+    name: childRecord?.name || 'Muhammad Arka Pratama',
+    nik: childRecord?.nik || '3404071505250001',
+    gender: childRecord?.gender || 'L',
+    age: `${ageMonths} bulan`,
+    parentName: childRecord?.parentName || 'Ibu Rina Kusuma',
+    birthPlace: childRecord?.birthPlace || '-',
+    birthDate: childRecord?.birthDate ? `${formatDisplayDate(childRecord.birthDate)} (${ageMonths} bulan)` : `${ageMonths} bulan`,
+    rawBirthDate: childRecord?.birthDate || '',
+    birthWeight: childRecord?.birthWeight ? `${childRecord.birthWeight} kg` : '-',
+    birthHeight: childRecord?.birthHeight ? `${childRecord.birthHeight} cm` : '-',
+    rawBirthWeight: childRecord?.birthWeight ?? '',
+    rawBirthHeight: childRecord?.birthHeight ?? '',
+    address: childRecord?.address || '-',
+    email: childRecord?.email || '-',
+    phone: childRecord?.phone || '-',
+    accountStatus: childRecord?.accountStatus || 'Aktif',
+    weight: `${currentWeight} kg`,
+    height: `${currentHeight} cm`,
+    zScore: growth.bbZ,
+    pbZScore: growth.pbZ,
+    status: statusMeta.fullLabel
+  }
+
+  const handleOpenEdit = () => {
+    setEditForm({
+      name: childData.name,
+      nik: childData.nik,
+      gender: childData.gender,
+      birthPlace: childData.birthPlace,
+      birthDate: childData.rawBirthDate,
+      birthWeight: childData.rawBirthWeight,
+      birthHeight: childData.rawBirthHeight,
+      parentName: childData.parentName,
+      address: childData.address,
+      email: childData.email,
+      phone: childData.phone
+    })
+    setIsEditOpen(true)
+  }
+
+  const handleSaveEdit = (e) => {
+    e.preventDefault()
+    const updated = updateChild(childData.id, editForm)
+    setChildRecord(updated)
+    setIsEditOpen(false)
+    showToast('Informasi Diperbarui', `Data identitas ${updated?.name || childData.name} berhasil disimpan.`)
+  }
+
+  const handleConfirmDelete = () => {
+    if (!deleteTarget) return
+    deleteMeasurement(deleteTarget.id)
+    setMeasurements(getMeasurementsForChild(childData.id))
+    setChildRecord(getChildById(childData.id))
+    setDeleteTarget(null)
+    showToast('Riwayat Dihapus', 'Catatan pengukuran berhasil dihapus.')
   }
 
   return (
     <div className={styles.pageContainer}>
+      {toastMessage && (
+        <div className={styles.toast}>
+          <div>
+            <div className={styles.toastTitle}>{toastMessage.title}</div>
+            <div className={styles.toastDesc}>{toastMessage.desc}</div>
+          </div>
+          <button type="button" className={styles.toastClose} onClick={() => setToastMessage(null)}>
+            ✕
+          </button>
+        </div>
+      )}
+
       {/* Breadcrumb */}
       <div className={styles.breadcrumb}>
         <button onClick={() => navigate('/data-balita')} className={styles.breadcrumbLink}>
@@ -107,11 +149,15 @@ function DetailBalita() {
         <div className={styles.headerLeft}>
           <div className={styles.headerTop}>
             <h1 className={styles.childName}>{childData.name}</h1>
-            <span className={styles.statusBadge}>{childData.status}</span>
+            <span className={styles.statusBadge} style={{ background: statusMeta.bg, color: statusMeta.color }}>
+              {childData.status}
+            </span>
           </div>
           <div className={styles.headerMeta}>
-            <span className={styles.ageBadge}>
-              <span className={styles.genderIcon}>{childData.gender}</span>
+            <span className={styles.ageBadge} style={{ background: genderMeta.containerBg, color: genderMeta.color }}>
+              <span className={styles.genderIcon} style={{ background: genderMeta.boxBg, color: genderMeta.color }}>
+                {childData.gender}
+              </span>
               {childData.age}
             </span>
             <span className={styles.metaItem}>• {childData.nik}</span>
@@ -129,7 +175,9 @@ function DetailBalita() {
           </div>
           <div className={styles.statBox}>
             <span className={styles.statLabel}>Z-Score (BB/U)</span>
-            <span className={`${styles.statValue} ${styles.negative}`}>{childData.zScore}</span>
+            <span className={`${styles.statValue} ${childData.zScore.startsWith('-') ? styles.negative : ''}`}>
+              {childData.zScore}
+            </span>
           </div>
         </div>
       </div>
@@ -200,23 +248,39 @@ function DetailBalita() {
                   </tr>
                 </thead>
                 <tbody>
-                  {measurements.map(item => (
-                    <tr key={item.id}>
-                      <td>{item.date}</td>
-                      <td>{item.age}</td>
-                      <td>{item.weight}</td>
-                      <td>{item.height}</td>
-                      <td>
-                        <span className={styles.tableBadge}>{item.status === 'baik' ? 'Baik' : item.status}</span>
-                      </td>
-                      <td>{item.method}</td>
-                      <td>
-                        <button className={styles.deleteBtn}>
-                          <Icon name="trash" />
-                        </button>
+                  {measurements.length === 0 ? (
+                    <tr>
+                      <td colSpan="7" style={{ textAlign: 'center', color: 'var(--color-neutral-500)', padding: '24px' }}>
+                        Belum ada riwayat pengukuran untuk balita ini.
                       </td>
                     </tr>
-                  ))}
+                  ) : measurements.map(item => {
+                    const rowStatus = getStatusMeta(item.status)
+                    return (
+                      <tr key={item.id}>
+                        <td>{formatDisplayDate(item.date)}</td>
+                        <td>{item.ageMonths !== undefined ? `${item.ageMonths} bulan` : item.age}</td>
+                        <td>{item.weight}</td>
+                        <td>{item.height}</td>
+                        <td>
+                          <span className={styles.tableBadge} style={{ background: rowStatus.bg, color: rowStatus.color }}>
+                            {rowStatus.shortLabel}
+                          </span>
+                        </td>
+                        <td>{item.method}</td>
+                        <td>
+                          <button
+                            type="button"
+                            className={styles.deleteBtn}
+                            title="Hapus riwayat"
+                            onClick={() => setDeleteTarget(item)}
+                          >
+                            <Icon name="trash" />
+                          </button>
+                        </td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
             </div>
@@ -233,7 +297,7 @@ function DetailBalita() {
                 </div>
                 <div className={styles.zScoreBox}>
                   Z-Score (BB/U)
-                  <span className={styles.zScoreValue}>-1.82 SD</span>
+                  <span className={styles.zScoreValue}>{childData.zScore}</span>
                 </div>
               </div>
               <div className={styles.chartPlaceholder}>
@@ -290,8 +354,8 @@ function DetailBalita() {
                   <p className={styles.chartDesc}>Pemantauan tinggi badan linear terhadap standar WHO</p>
                 </div>
                 <div className={styles.zScoreBox}>
-                  Z-Score (BB/U)
-                  <span className={styles.zScoreValue}>-1.15 SD</span>
+                  Z-Score (PB/U)
+                  <span className={styles.zScoreValue}>{childData.pbZScore}</span>
                 </div>
               </div>
               <div className={styles.chartPlaceholder}>
@@ -344,7 +408,7 @@ function DetailBalita() {
                 <h2 className={styles.sectionTitle}>Detail Identitas</h2>
                 <p className={styles.sectionDesc}>Data kependudukan awal.</p>
               </div>
-              <button className={styles.btnSecondary}>
+              <button type="button" className={styles.btnSecondary} onClick={handleOpenEdit}>
                 Edit Informasi
                 <Icon name="edit" />
               </button>
@@ -406,6 +470,135 @@ function DetailBalita() {
           </div>
         )}
       </div>
+
+      {/* Delete Warning Modal */}
+      <ConfirmDeleteModal
+        isOpen={Boolean(deleteTarget)}
+        title="Peringatan Hapus Riwayat Pengukuran"
+        message={
+          deleteTarget ? (
+            <>
+              Anda akan menghapus catatan pengukuran tanggal{' '}
+              <strong>{formatDisplayDate(deleteTarget.date)}</strong> ({deleteTarget.weight} kg / {deleteTarget.height} cm).
+            </>
+          ) : null
+        }
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+      />
+
+      {/* Edit Child Modal */}
+      {isEditOpen && (
+        <div className={styles.modalOverlay} onClick={() => setIsEditOpen(false)}>
+          <div className={styles.editModal} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.editModalHeader}>
+              <h3 className={styles.modalTitle}>Edit Informasi Balita</h3>
+              <button type="button" className={styles.modalCloseBtn} onClick={() => setIsEditOpen(false)}>
+                ✕
+              </button>
+            </div>
+            <form onSubmit={handleSaveEdit} className={styles.editForm}>
+              <div className={styles.editGrid}>
+                <div className={styles.editField}>
+                  <label>Nama Lengkap</label>
+                  <input
+                    type="text"
+                    value={editForm.name || ''}
+                    onChange={(e) => setEditForm(prev => ({ ...prev, name: e.target.value }))}
+                    required
+                  />
+                </div>
+                <div className={styles.editField}>
+                  <label>NIK</label>
+                  <input
+                    type="text"
+                    value={editForm.nik || ''}
+                    onChange={(e) => setEditForm(prev => ({ ...prev, nik: e.target.value }))}
+                    required
+                  />
+                </div>
+                <div className={styles.editField}>
+                  <label>Tanggal Lahir</label>
+                  <input
+                    type="date"
+                    value={editForm.birthDate || ''}
+                    onChange={(e) => setEditForm(prev => ({ ...prev, birthDate: e.target.value }))}
+                  />
+                </div>
+                <div className={styles.editField}>
+                  <label>Jenis Kelamin</label>
+                  <select
+                    value={editForm.gender || 'L'}
+                    onChange={(e) => setEditForm(prev => ({ ...prev, gender: e.target.value }))}
+                  >
+                    <option value="L">Laki-laki</option>
+                    <option value="P">Perempuan</option>
+                  </select>
+                </div>
+                <div className={styles.editField}>
+                  <label>Berat Lahir (kg)</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={editForm.birthWeight ?? ''}
+                    onChange={(e) => setEditForm(prev => ({ ...prev, birthWeight: e.target.value }))}
+                  />
+                </div>
+                <div className={styles.editField}>
+                  <label>Panjang Lahir (cm)</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={editForm.birthHeight ?? ''}
+                    onChange={(e) => setEditForm(prev => ({ ...prev, birthHeight: e.target.value }))}
+                  />
+                </div>
+                <div className={styles.editField}>
+                  <label>Nama Orang Tua/Wali</label>
+                  <input
+                    type="text"
+                    value={editForm.parentName || ''}
+                    onChange={(e) => setEditForm(prev => ({ ...prev, parentName: e.target.value }))}
+                    required
+                  />
+                </div>
+                <div className={styles.editField}>
+                  <label>Nomor Telepon</label>
+                  <input
+                    type="text"
+                    value={editForm.phone || ''}
+                    onChange={(e) => setEditForm(prev => ({ ...prev, phone: e.target.value }))}
+                  />
+                </div>
+                <div className={styles.editField}>
+                  <label>Email SAESTU</label>
+                  <input
+                    type="email"
+                    value={editForm.email || ''}
+                    onChange={(e) => setEditForm(prev => ({ ...prev, email: e.target.value }))}
+                  />
+                </div>
+                <div className={styles.editField}>
+                  <label>Alamat</label>
+                  <input
+                    type="text"
+                    value={editForm.address || ''}
+                    onChange={(e) => setEditForm(prev => ({ ...prev, address: e.target.value }))}
+                  />
+                </div>
+              </div>
+              <div className={styles.modalActions}>
+                <button type="button" className={styles.btnSecondary} onClick={() => setIsEditOpen(false)}>
+                  Batal
+                </button>
+                <button type="submit" className={styles.btnPrimary}>
+                  Simpan Perubahan
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

@@ -104,7 +104,7 @@
 }
 
 .searchBox svg {
-  color: var(--color-neutral-400);
+  color: var(--color-gray-04);
   flex-shrink: 0;
 }
 
@@ -119,7 +119,8 @@
 }
 
 .searchInput::placeholder {
-  color: var(--color-neutral-400);
+  color: var(--color-gray-04);
+  opacity: 1;
 }
 
 /* Children List */
