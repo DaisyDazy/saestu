@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import styles from './UkurSekarang.module.css'
 import PilihBalitaModal from '../components/PilihBalitaModal'
@@ -18,6 +18,22 @@ function UkurSekarang() {
   const [result, setResult] = useState(null)
   const [error, setError] = useState(null)
   const [cameraStream, setCameraStream] = useState(null)
+  const videoRef = useRef(null)
+
+  useEffect(() => {
+    if (videoRef.current && cameraStream) {
+      videoRef.current.srcObject = cameraStream
+      videoRef.current.play().catch(() => {})
+    }
+  }, [cameraStream, measurementMethod, previewUrl])
+
+  useEffect(() => {
+    return () => {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop())
+      }
+    }
+  }, [cameraStream])
 
   const handleSelectChild = (child) => {
     setSelectedChild(child)
@@ -32,24 +48,33 @@ function UkurSekarang() {
   }
 
   const startCamera = async () => {
+    setError(null)
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setError('Browser tidak mendukung akses kamera. Pastikan dibuka lewat http://localhost:3000 atau HTTPS.')
+      return
+    }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ 
-        video: { facingMode: 'environment' } 
-      })
-      setCameraStream(stream)
-      
-      // Set stream to video element
-      const videoElement = document.getElementById('cameraPreview')
-      if (videoElement) {
-        videoElement.srcObject = stream
+      let stream
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } }
+        })
+      } catch {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true })
       }
+      setCameraStream(stream)
     } catch (err) {
       setError('Tidak dapat mengakses kamera: ' + err.message)
+      setMeasurementMethod(null)
     }
   }
 
   const capturePhoto = () => {
-    const videoElement = document.getElementById('cameraPreview')
+    const videoElement = videoRef.current
+    if (!videoElement || !videoElement.videoWidth) {
+      setError('Kamera belum siap, tunggu sebentar lalu coba lagi.')
+      return
+    }
     const canvas = document.createElement('canvas')
     canvas.width = videoElement.videoWidth
     canvas.height = videoElement.videoHeight
@@ -207,9 +232,11 @@ function UkurSekarang() {
       <div className={styles.container}>
         <div className={styles.cameraView}>
           <video 
+            ref={videoRef}
             id="cameraPreview" 
             autoPlay 
             playsInline
+            muted
             className={styles.videoPreview}
           />
           <div className={styles.cameraControls}>
