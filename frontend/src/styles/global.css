@@ -89,3 +89,16 @@ body {
 #root {
   min-height: 100vh;
 }
+
+@media print {
+  aside,
+  header {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

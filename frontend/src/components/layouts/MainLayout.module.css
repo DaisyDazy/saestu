@@ -24,3 +24,20 @@
     padding: 24px 28px;
   }
 }
+
+@media print {
+  .layout {
+    display: block;
+    background: #ffffff;
+  }
+
+  .mainContent {
+    margin-left: 0 !important;
+    width: 100% !important;
+  }
+
+  .pageContent {
+    padding: 0 !important;
+    min-height: auto;
+  }
+}

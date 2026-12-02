@@ -1,18 +1,23 @@
 .container {
+  width: 100%;
   max-width: var(--content-width);
   margin: 0 auto;
 }
 
 .pageHeader {
-  margin-bottom: 32px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 20px;
 }
 
 .pageTitle {
   font-size: 20px;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 30px;
   color: var(--color-neutral-900);
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
 
 .pageDesc {
@@ -21,28 +26,525 @@
   color: var(--color-neutral-500);
 }
 
-.emptyState {
-  display: flex;
-  flex-direction: column;
+.btnPrimary {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  padding: 80px 20px;
-  text-align: center;
+  gap: 8px;
+  padding: 10px 18px;
+  background: var(--color-primary-700);
+  color: var(--color-white);
+  border: none;
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  font-weight: 600;
+  font-family: var(--font-family);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--transition-base);
 }
 
-.emptyIcon {
-  font-size: 64px;
+.btnPrimary:hover {
+  background: var(--color-primary-800);
+}
+
+/* Posyandu Info Banner */
+.infoBanner {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  padding: 16px 20px;
+  background: var(--color-white);
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--radius-lg);
+  margin-bottom: 20px;
+}
+
+.infoItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.infoIcon {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-50);
+  color: var(--color-primary-700);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.infoLabel {
+  font-size: 12px;
+  color: var(--color-neutral-500);
+  line-height: 18px;
+}
+
+.infoValue {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-neutral-900);
+  line-height: 21px;
+}
+
+/* Tabs */
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  border-bottom: 1px solid var(--color-neutral-200);
+  margin-bottom: 20px;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 4px;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  font-size: 14px;
+  font-weight: 500;
+  font-family: var(--font-family);
+  color: var(--color-neutral-600);
+  cursor: pointer;
+  transition: all var(--transition-base);
+}
+
+.tab:hover {
+  color: var(--color-primary-700);
+}
+
+.tab.active {
+  color: var(--color-primary-700);
+  border-bottom-color: var(--color-primary-700);
+  font-weight: 600;
+}
+
+.tabBadge {
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-50);
+  color: var(--color-primary-700);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.reportBody {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* 4 Stats Grid */
+.statsGrid {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr 1fr;
+  gap: 16px;
+}
+
+.gradientCard {
+  background: linear-gradient(251.34deg, #0055FF 0.46%, #001B51 100%);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  color: var(--color-white);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gradientHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.gradientTitle {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-primary-50);
+}
+
+.gradientValue {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 32px;
+}
+
+.progressBar {
+  width: 100%;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.25);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  background: var(--color-white);
+  border-radius: var(--radius-full);
+}
+
+.gradientSub {
+  font-size: 12px;
+  color: var(--color-primary-100);
+}
+
+.statCard {
+  background: var(--color-white);
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.statHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.statLabel {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-neutral-600);
+}
+
+.statValueRow {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.statNumber {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 32px;
+  color: var(--color-neutral-900);
+}
+
+.statSub {
+  font-size: 12px;
+  color: var(--color-neutral-500);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Middle Chart + Analysis Grid */
+.middleGrid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 20px;
+}
+
+.card {
+  background: var(--color-white);
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  min-width: 0;
+}
+
+.cardHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
   margin-bottom: 16px;
 }
 
-.emptyTitle {
-  font-size: 20px;
+.cardTitle {
+  font-size: 16px;
   font-weight: 600;
+  line-height: 24px;
   color: var(--color-neutral-900);
-  margin-bottom: 8px;
 }
 
-.emptyText {
-  font-size: 14px;
+.cardSub {
+  font-size: 12px;
+  line-height: 18px;
   color: var(--color-neutral-500);
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--color-neutral-600);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.chartWrapper {
+  width: 100%;
+  margin-bottom: 16px;
+}
+
+.chartSvg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.chartFooter {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-neutral-100);
+}
+
+.footerLabel {
+  font-size: 11px;
+  color: var(--color-neutral-500);
+  margin-bottom: 2px;
+}
+
+.footerValue {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-neutral-900);
+}
+
+.footerValue.positive {
+  color: var(--color-success-700);
+}
+
+/* Analysis Card */
+.analysisIcon {
+  color: var(--color-primary-700);
+}
+
+.analysisList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.analysisItem {
+  padding: 12px 14px;
+  background: var(--color-neutral-50);
+  border-radius: var(--radius-md);
+}
+
+.analysisTitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-neutral-900);
+  margin-bottom: 4px;
+}
+
+.analysisDesc {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--color-neutral-600);
+}
+
+/* Tables */
+.tableHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.previewLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  color: var(--color-primary-700);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: var(--font-family);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.previewLink:hover {
+  opacity: 0.8;
+}
+
+.archiveMeta {
+  font-size: 12px;
+  color: var(--color-neutral-500);
+  white-space: nowrap;
+}
+
+.tableWrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.table th {
+  padding: 10px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-neutral-500);
+  border-bottom: 1px solid var(--color-neutral-200);
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 12px;
+  font-size: 13px;
+  color: var(--color-neutral-800);
+  border-bottom: 1px solid var(--color-neutral-100);
+  vertical-align: middle;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.clickableRow {
+  cursor: pointer;
+  transition: background var(--transition-base);
+}
+
+.clickableRow:hover {
+  background: var(--color-primary-25);
+}
+
+.childName {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-neutral-900);
+}
+
+.childNik {
+  font-size: 12px;
+  color: var(--color-neutral-500);
+  margin-top: 2px;
+}
+
+.genderBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 4px 4px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.genderIcon {
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.statusGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btnOutlinePdf {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: var(--color-white);
+  color: var(--color-primary-700);
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--radius-md);
+  font-size: 12px;
+  font-weight: 600;
+  font-family: var(--font-family);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all var(--transition-base);
+}
+
+.btnOutlinePdf:hover {
+  background: var(--color-primary-50);
+  border-color: var(--color-primary-300);
+}
+
+/* Responsive */
+@media (max-width: 1100px) {
+  .statsGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .middleGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .pageHeader,
+  .tableHeader {
+    flex-direction: column;
+  }
+
+  .infoBanner,
+  .statsGrid,
+  .chartFooter {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  .btnPrimary,
+  .previewLink,
+  .btnOutlinePdf,
+  .tabs {
+    display: none !important;
+  }
+
+  .container {
+    max-width: 100%;
+  }
+
+  .card,
+  .infoBanner,
+  .statCard {
+    break-inside: avoid;
+  }
 }
