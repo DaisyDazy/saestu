@@ -1,6 +1,46 @@
 import { useState } from 'react'
 import styles from './TambahBalitaModal.module.css'
 
+const GENDER_OPTIONS = [
+  { value: 'L', label: 'Laki-laki' },
+  { value: 'P', label: 'Perempuan' }
+]
+
+const PARENT_TYPE_OPTIONS = [
+  { value: 'ibu', label: 'Ibu' },
+  { value: 'ayah', label: 'Ayah' }
+]
+
+function ModalRadioGroup({ name, options, value, onChange }) {
+  return (
+    <div className={styles.radioGroup}>
+      {options.map(option => {
+        const isChecked = value === option.value
+        return (
+          <label
+            key={option.value}
+            className={`${styles.radioOption} ${isChecked ? styles.checked : ''}`}
+          >
+            <input
+              type="radio"
+              name={name}
+              value={option.value}
+              checked={isChecked}
+              onChange={onChange}
+              className={styles.radioInput}
+            />
+            <Icon
+              key={isChecked ? 'checked' : 'unchecked'}
+              name={isChecked ? 'check-circle' : 'circle'}
+            />
+            <span>{option.label}</span>
+          </label>
+        )
+      })}
+    </div>
+  )
+}
+
 function TambahBalitaModal({ isOpen, onClose, onSubmit }) {
   const [currentStep, setCurrentStep] = useState(1)
   const [formData, setFormData] = useState({
@@ -135,32 +175,12 @@ function TambahBalitaModal({ isOpen, onClose, onSubmit }) {
 
               <div className={styles.formGroup}>
                 <label className={styles.label}>Jenis Kelamin</label>
-                <div className={styles.radioGroup}>
-                  <label className={`${styles.radioOption} ${formData.gender === 'L' ? styles.checked : ''}`}>
-                    <input
-                      type="radio"
-                      name="gender"
-                      value="L"
-                      checked={formData.gender === 'L'}
-                      onChange={handleChange}
-                      className={styles.radioInput}
-                    />
-                    <Icon name="check-circle" />
-                    <span>Laki-laki</span>
-                  </label>
-                  <label className={`${styles.radioOption} ${formData.gender === 'P' ? styles.checked : ''}`}>
-                    <input
-                      type="radio"
-                      name="gender"
-                      value="P"
-                      checked={formData.gender === 'P'}
-                      onChange={handleChange}
-                      className={styles.radioInput}
-                    />
-                    <Icon name="circle" />
-                    <span>Perempuan</span>
-                  </label>
-                </div>
+                <ModalRadioGroup
+                  name="gender"
+                  options={GENDER_OPTIONS}
+                  value={formData.gender}
+                  onChange={handleChange}
+                />
               </div>
             </div>
           )}
@@ -245,32 +265,12 @@ function TambahBalitaModal({ isOpen, onClose, onSubmit }) {
               </div>
 
               <div className={styles.formGroup}>
-                <div className={styles.radioGroup}>
-                  <label className={`${styles.radioOption} ${formData.parentType === 'ibu' ? styles.checked : ''}`}>
-                    <input
-                      type="radio"
-                      name="parentType"
-                      value="ibu"
-                      checked={formData.parentType === 'ibu'}
-                      onChange={handleChange}
-                      className={styles.radioInput}
-                    />
-                    <Icon name="check-circle" />
-                    <span>Ibu</span>
-                  </label>
-                  <label className={`${styles.radioOption} ${formData.parentType === 'ayah' ? styles.checked : ''}`}>
-                    <input
-                      type="radio"
-                      name="parentType"
-                      value="ayah"
-                      checked={formData.parentType === 'ayah'}
-                      onChange={handleChange}
-                      className={styles.radioInput}
-                    />
-                    <Icon name="circle" />
-                    <span>Ayah</span>
-                  </label>
-                </div>
+                <ModalRadioGroup
+                  name="parentType"
+                  options={PARENT_TYPE_OPTIONS}
+                  value={formData.parentType}
+                  onChange={handleChange}
+                />
               </div>
 
               <div className={styles.formGroup}>
@@ -397,13 +397,20 @@ function Icon({ name }) {
       </svg>
     ),
     'check-circle': (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-        <circle cx="12" cy="12" r="10" fill="currentColor"/>
-        <path d="M9 12l2 2 4-4" stroke="white" strokeWidth="2" fill="none"/>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className={styles.checkCircleIcon}>
+        <circle cx="12" cy="12" r="10" fill="currentColor" />
+        <path
+          d="M9 12l2 2 4-4"
+          stroke="white"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={styles.checkMarkPath}
+        />
       </svg>
     ),
     'circle': (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={styles.circleIcon}>
         <circle cx="12" cy="12" r="10"/>
       </svg>
     ),

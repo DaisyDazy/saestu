@@ -369,6 +369,7 @@
 }
 
 .radioLabel {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -377,14 +378,22 @@
   border: 1px solid var(--color-neutral-200);
   border-radius: var(--radius-sm);
   font-size: 13px;
-  color: var(--color-neutral-700);
+  color: var(--color-neutral-600);
   cursor: pointer;
-  transition: all var(--transition-base);
+  transition:
+    border-color var(--transition-base),
+    background-color var(--transition-base),
+    color var(--transition-base),
+    transform var(--transition-fast);
 }
 
 .radioLabel:hover {
-  border-color: var(--color-primary-300);
+  border-color: var(--color-primary-400);
   background: var(--color-primary-50);
+}
+
+.radioLabel:active {
+  transform: scale(0.99);
 }
 
 .radioLabel input[type="radio"] {
@@ -393,32 +402,64 @@
   pointer-events: none;
 }
 
-.radioLabel input[type="radio"]:checked + svg {
-  color: var(--color-primary-600);
+.radioLabel svg {
+  width: 18px;
+  height: 18px;
+  color: var(--color-gray-04);
+  flex-shrink: 0;
+  transition: color var(--transition-base), transform var(--transition-fast);
 }
 
+.radioLabel.checked,
+.radioLabel:has(input[type="radio"]:checked) {
+  border-color: var(--color-primary-700);
+  background: var(--color-primary-50);
+}
+
+.radioLabel.checked svg,
+.radioLabel input[type="radio"]:checked + svg {
+  color: var(--color-primary-700);
+}
+
+.radioLabel.checked span,
 .radioLabel input[type="radio"]:checked ~ span {
   color: var(--color-primary-700);
   font-weight: 500;
 }
 
-.radioLabel input[type="radio"]:checked {
-  & + svg + span {
-    color: var(--color-primary-700);
-    font-weight: 500;
+.checkCircleIcon {
+  animation: checkPop 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.checkMarkPath {
+  stroke-dasharray: 12;
+  stroke-dashoffset: 12;
+  animation: checkDraw 220ms ease-out 70ms forwards;
+}
+
+.circleIcon {
+  transition: color var(--transition-base), transform var(--transition-fast);
+}
+
+@keyframes checkPop {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.5;
+  }
+  60% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
   }
 }
 
-.radioLabel:has(input[type="radio"]:checked) {
-  border-color: var(--color-primary-500);
-  background: var(--color-primary-50);
-}
-
-.radioLabel svg {
-  width: 18px;
-  height: 18px;
-  color: var(--color-neutral-300);
-  flex-shrink: 0;
+@keyframes checkDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
 .input,

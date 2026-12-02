@@ -2,6 +2,66 @@ import { useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import styles from './HasilPengukuran.module.css'
 
+const ASI_OPTIONS = [
+  { value: 'eksklusif', label: 'ASI eksklusif (0-6 bulan)' },
+  { value: 'dilanjutkan', label: 'ASI dilanjutkan' },
+  { value: 'berhenti', label: 'Sudah berhenti ASI' }
+]
+
+const MPASI_OPTIONS = [
+  { value: 'sudah', label: 'Sudah diberikan' },
+  { value: 'belum', label: 'Belum diberikan' },
+  { value: 'sesuai', label: 'Belum sesuai usia / Tidak berlaku' }
+]
+
+const VITAMIN_A_STATUS_OPTIONS = [
+  { value: 'sudah', label: 'Sudah diberikan' },
+  { value: 'belum', label: 'Belum diberikan' }
+]
+
+const VITAMIN_A_DOSE_OPTIONS = [
+  { value: 'biru', label: 'Biru (100.000 IU)' },
+  { value: 'merah', label: 'Merah (200.000 IU)' }
+]
+
+const IMMUNIZATION_OPTIONS = [
+  { value: 'lengkap', label: 'Lengkap sesuai usia' },
+  { value: 'belum', label: 'Belum lengkap' },
+  { value: 'mendapatkan', label: 'Belum mendapatkan imunisasi' }
+]
+
+function RadioGroupField({ label, name, options, value, onChange }) {
+  return (
+    <div className={styles.formGroup}>
+      <label className={styles.formLabel}>{label}</label>
+      <div className={styles.radioGroup}>
+        {options.map(option => {
+          const isChecked = value === option.value
+          return (
+            <label
+              key={option.value}
+              className={`${styles.radioLabel} ${isChecked ? styles.checked : ''}`}
+            >
+              <input
+                type="radio"
+                name={name}
+                value={option.value}
+                checked={isChecked}
+                onChange={onChange}
+              />
+              <Icon
+                key={isChecked ? 'checked' : 'unchecked'}
+                name={isChecked ? 'check-circle' : 'circle'}
+              />
+              <span>{option.label}</span>
+            </label>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 function HasilPengukuran() {
   const navigate = useNavigate()
   const location = useLocation()
@@ -220,84 +280,22 @@ function HasilPengukuran() {
           {/* ASI dan MP-ASI */}
           <div className={styles.kiaCard}>
             <h3 className={styles.kiaTitle}>ASI dan MP-ASI</h3>
-            
-            <div className={styles.formGroup}>
-              <label className={styles.formLabel}>Status pemberian ASI</label>
-              <div className={styles.radioGroup}>
-                <label className={styles.radioLabel}>
-                  <input
-                    type="radio"
-                    name="asiStatus"
-                    value="eksklusif"
-                    checked={formData.asiStatus === 'eksklusif'}
-                    onChange={handleChange}
-                  />
-                  <Icon name="check-circle" />
-                  <span>ASI eksklusif (0-6 bulan)</span>
-                </label>
-                <label className={styles.radioLabel}>
-                  <input
-                    type="radio"
-                    name="asiStatus"
-                    value="dilanjutkan"
-                    checked={formData.asiStatus === 'dilanjutkan'}
-                    onChange={handleChange}
-                  />
-                  <Icon name="circle" />
-                  <span>ASI dilanjutkan</span>
-                </label>
-                <label className={styles.radioLabel}>
-                  <input
-                    type="radio"
-                    name="asiStatus"
-                    value="berhenti"
-                    checked={formData.asiStatus === 'berhenti'}
-                    onChange={handleChange}
-                  />
-                  <Icon name="circle" />
-                  <span>Sudah berhenti ASI</span>
-                </label>
-              </div>
-            </div>
 
-            <div className={styles.formGroup}>
-              <label className={styles.formLabel}>Status pemberian MP-ASI</label>
-              <div className={styles.radioGroup}>
-                <label className={styles.radioLabel}>
-                  <input
-                    type="radio"
-                    name="mpasiStatus"
-                    value="sudah"
-                    checked={formData.mpasiStatus === 'sudah'}
-                    onChange={handleChange}
-                  />
-                  <Icon name="check-circle" />
-                  <span>Sudah diberikan</span>
-                </label>
-                <label className={styles.radioLabel}>
-                  <input
-                    type="radio"
-                    name="mpasiStatus"
-                    value="belum"
-                    checked={formData.mpasiStatus === 'belum'}
-                    onChange={handleChange}
-                  />
-                  <Icon name="circle" />
-                  <span>Belum diberikan</span>
-                </label>
-                <label className={styles.radioLabel}>
-                  <input
-                    type="radio"
-                    name="mpasiStatus"
-                    value="sesuai"
-                    checked={formData.mpasiStatus === 'sesuai'}
-                    onChange={handleChange}
-                  />
-                  <Icon name="circle" />
-                  <span>Belum sesuai usia / Tidak berlaku</span>
-                </label>
-              </div>
-            </div>
+            <RadioGroupField
+              label="Status pemberian ASI"
+              name="asiStatus"
+              options={ASI_OPTIONS}
+              value={formData.asiStatus}
+              onChange={handleChange}
+            />
+
+            <RadioGroupField
+              label="Status pemberian MP-ASI"
+              name="mpasiStatus"
+              options={MPASI_OPTIONS}
+              value={formData.mpasiStatus}
+              onChange={handleChange}
+            />
 
             <div className={styles.formGroup}>
               <label className={styles.formLabel}>Frekuensi MP-ASI per hari Pilih frekuensi</label>
@@ -325,62 +323,22 @@ function HasilPengukuran() {
           {/* Kapsul Vitamin A */}
           <div className={styles.kiaCard}>
             <h3 className={styles.kiaTitle}>Kapsul Vitamin A</h3>
-            
-            <div className={styles.formGroup}>
-              <label className={styles.formLabel}>Status pemberian Vitamin A</label>
-              <div className={styles.radioGroup}>
-                <label className={styles.radioLabel}>
-                  <input
-                    type="radio"
-                    name="vitaminAStatus"
-                    value="sudah"
-                    checked={formData.vitaminAStatus === 'sudah'}
-                    onChange={handleChange}
-                  />
-                  <Icon name="check-circle" />
-                  <span>Sudah diberikan</span>
-                </label>
-                <label className={styles.radioLabel}>
-                  <input
-                    type="radio"
-                    name="vitaminAStatus"
-                    value="belum"
-                    checked={formData.vitaminAStatus === 'belum'}
-                    onChange={handleChange}
-                  />
-                  <Icon name="circle" />
-                  <span>Belum diberikan</span>
-                </label>
-              </div>
-            </div>
 
-            <div className={styles.formGroup}>
-              <label className={styles.formLabel}>Jenis kapsul</label>
-              <div className={styles.radioGroup}>
-                <label className={styles.radioLabel}>
-                  <input
-                    type="radio"
-                    name="vitaminADose"
-                    value="biru"
-                    checked={formData.vitaminADose === 'biru'}
-                    onChange={handleChange}
-                  />
-                  <Icon name="check-circle" />
-                  <span>Biru (100.000 IU)</span>
-                </label>
-                <label className={styles.radioLabel}>
-                  <input
-                    type="radio"
-                    name="vitaminADose"
-                    value="merah"
-                    checked={formData.vitaminADose === 'merah'}
-                    onChange={handleChange}
-                  />
-                  <Icon name="circle" />
-                  <span>Merah (200.000 IU)</span>
-                </label>
-              </div>
-            </div>
+            <RadioGroupField
+              label="Status pemberian Vitamin A"
+              name="vitaminAStatus"
+              options={VITAMIN_A_STATUS_OPTIONS}
+              value={formData.vitaminAStatus}
+              onChange={handleChange}
+            />
+
+            <RadioGroupField
+              label="Jenis kapsul"
+              name="vitaminADose"
+              options={VITAMIN_A_DOSE_OPTIONS}
+              value={formData.vitaminADose}
+              onChange={handleChange}
+            />
 
             <div className={styles.formGroup}>
               <label className={styles.formLabel}>Tanggal Pemberian</label>
@@ -410,45 +368,14 @@ function HasilPengukuran() {
           {/* Riwayat Imunisasi */}
           <div className={styles.kiaCard}>
             <h3 className={styles.kiaTitle}>Riwayat Imunisasi</h3>
-            
-            <div className={styles.formGroup}>
-              <label className={styles.formLabel}>Status imunisasi</label>
-              <div className={styles.radioGroup}>
-                <label className={styles.radioLabel}>
-                  <input
-                    type="radio"
-                    name="immunizationStatus"
-                    value="lengkap"
-                    checked={formData.immunizationStatus === 'lengkap'}
-                    onChange={handleChange}
-                  />
-                  <Icon name="check-circle" />
-                  <span>Lengkap sesuai usia</span>
-                </label>
-                <label className={styles.radioLabel}>
-                  <input
-                    type="radio"
-                    name="immunizationStatus"
-                    value="belum"
-                    checked={formData.immunizationStatus === 'belum'}
-                    onChange={handleChange}
-                  />
-                  <Icon name="circle" />
-                  <span>Belum lengkap</span>
-                </label>
-                <label className={styles.radioLabel}>
-                  <input
-                    type="radio"
-                    name="immunizationStatus"
-                    value="mendapatkan"
-                    checked={formData.immunizationStatus === 'mendapatkan'}
-                    onChange={handleChange}
-                  />
-                  <Icon name="circle" />
-                  <span>Belum mendapatkan imunisasi</span>
-                </label>
-              </div>
-            </div>
+
+            <RadioGroupField
+              label="Status imunisasi"
+              name="immunizationStatus"
+              options={IMMUNIZATION_OPTIONS}
+              value={formData.immunizationStatus}
+              onChange={handleChange}
+            />
 
             <div className={styles.formGroup}>
               <label className={styles.formLabel}>Jenis imunisasi Terakhir</label>
@@ -520,13 +447,20 @@ function Icon({ name }) {
       </svg>
     ),
     'check-circle': (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-        <circle cx="12" cy="12" r="10" fill="currentColor"/>
-        <path d="M9 12l2 2 4-4" stroke="white" strokeWidth="2" fill="none"/>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className={styles.checkCircleIcon}>
+        <circle cx="12" cy="12" r="10" fill="currentColor" />
+        <path
+          d="M9 12l2 2 4-4"
+          stroke="white"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={styles.checkMarkPath}
+        />
       </svg>
     ),
     'circle': (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={styles.circleIcon}>
         <circle cx="12" cy="12" r="10"/>
       </svg>
     ),
