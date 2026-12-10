@@ -128,7 +128,8 @@ function UkurSekarang() {
       const formData = new FormData()
       formData.append('photo', blob, 'baby-photo.jpg')
       formData.append('max_dim_cm', String(scale * 100))
-      formData.append('method', 'mediapipe')
+      // Pakai pipeline v3 auto: ArUco → contour → MediaPipe dengan fusion.
+      formData.append('method', 'auto')
 
       const res = await fetch(`${API_BASE_URL}/estimate-length`, {
         method: 'POST',

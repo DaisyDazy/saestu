@@ -107,9 +107,9 @@ func (app *App) handleEstimateLength(w http.ResponseWriter, r *http.Request) {
 	if method == "" {
 		method = "mediapipe"
 	}
-	if method != "mediapipe" && method != "contour_caliper" && method != "aruco_marker" {
+	if method != "auto" && method != "mediapipe" && method != "contour_caliper" && method != "aruco_marker" {
 		writeEstimate(w, http.StatusBadRequest, estimateResponse{
-			Error: "method harus 'mediapipe', 'contour_caliper', atau 'aruco_marker'",
+			Error: "method harus 'auto', 'mediapipe', 'contour_caliper', atau 'aruco_marker'",
 		})
 		return
 	}

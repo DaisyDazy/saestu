@@ -30,7 +30,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Model pose dibake ke image supaya tidak download tiap container restart
 RUN python -c "import urllib.request; urllib.request.urlretrieve('https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task', '/app/pose_landmarker_full.task')"
 
-COPY estimate_length.py .
+COPY *.py .
 COPY --from=builder /app/saestu-server /app/saestu-server
 
 # Default environment
