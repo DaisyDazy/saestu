@@ -4,6 +4,8 @@ import TambahBalitaModal from './TambahBalitaModal'
 import { getChildren, addChild, mergeApiChildren } from '../utils/saestuStorage'
 import { apiFetch } from '../utils/api'
 
+const USE_API = import.meta.env.VITE_USE_API === 'true'
+
 function mapChildForModal(c) {
   return {
     id: c.id,
@@ -27,6 +29,7 @@ function PilihBalitaModal({ isOpen, onClose, onSelect }) {
     getChildren().then(data => {
       if (active) setChildren((Array.isArray(data) ? data : []).map(mapChildForModal))
     })
+    if (!USE_API) return () => { active = false }
     apiFetch('/api/v1/children')
       .then(res => (res.ok ? res.json() : null))
       .then(data => {

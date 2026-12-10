@@ -11,6 +11,8 @@ import {
 } from '../utils/saestuStorage'
 import { apiFetch } from '../utils/api'
 
+const USE_API = import.meta.env.VITE_USE_API === 'true'
+
 function DataBalita() {
   const [searchParams] = useSearchParams()
   const [isModalOpen, setIsModalOpen] = useState(false)
@@ -33,6 +35,7 @@ function DataBalita() {
     getChildren().then(data => {
       if (active && Array.isArray(data)) setChildren(data)
     })
+    if (!USE_API) return () => { active = false }
     apiFetch('/api/v1/children')
       .then(res => (res.ok ? res.json() : null))
       .then(data => {
