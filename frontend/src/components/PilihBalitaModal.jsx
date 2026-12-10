@@ -19,12 +19,14 @@ function PilihBalitaModal({ isOpen, onClose, onSelect }) {
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedId, setSelectedId] = useState(null)
   const [showTambahBalita, setShowTambahBalita] = useState(false)
-  const [children, setChildren] = useState(() => getChildren().map(mapChildForModal))
+  const [children, setChildren] = useState([])
 
   useEffect(() => {
     if (!isOpen) return
     let active = true
-    setChildren(getChildren().map(mapChildForModal))
+    getChildren().then(data => {
+      if (active) setChildren((Array.isArray(data) ? data : []).map(mapChildForModal))
+    })
     apiFetch('/api/v1/children')
       .then(res => (res.ok ? res.json() : null))
       .then(data => {
@@ -43,7 +45,7 @@ function PilihBalitaModal({ isOpen, onClose, onSelect }) {
 
   const handleAddChild = (formData) => {
     const saved = addChild(formData)
-    setChildren(getChildren().map(mapChildForModal))
+    getChildren().then(data => setChildren((Array.isArray(data) ? data : []).map(mapChildForModal)))
     setSelectedId(saved.id)
     setShowTambahBalita(false)
   }

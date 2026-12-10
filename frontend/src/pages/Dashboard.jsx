@@ -8,8 +8,12 @@ function Dashboard() {
   const [measurements, setMeasurements] = useState([])
 
   useEffect(() => {
-    setChildren(getChildren())
+    let active = true
+    getChildren().then(data => {
+      if (active) setChildren(Array.isArray(data) ? data : [])
+    })
     setMeasurements(getMeasurements())
+    return () => { active = false }
   }, [])
 
   const totalChildren = children.length
