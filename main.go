@@ -1258,8 +1258,8 @@ func (app *App) handleGetChildMeasurements(w http.ResponseWriter, r *http.Reques
 		limit = l
 	}
 
-	query := `SELECT id, child_id, device_id, measurement_date, age_months, weight_kg, height_cm,
-		head_circumference_cm, photo_url, status, method, source, notes, created_at
+	query := `SELECT id, child_id, COALESCE(device_id, ''), measurement_date, age_months, weight_kg, height_cm,
+		head_circumference_cm, COALESCE(photo_url, ''), status, COALESCE(method, ''), COALESCE(source, 'real'), COALESCE(notes, ''), created_at
 		FROM measurements WHERE child_id = $1 ORDER BY measurement_date DESC, created_at DESC LIMIT $2`
 
 	rows, err := app.db.Query(query, childID, limit)
@@ -1273,23 +1273,21 @@ func (app *App) handleGetChildMeasurements(w http.ResponseWriter, r *http.Reques
 	measurements := []Measurement{}
 	for rows.Next() {
 		var m Measurement
-		var photoURL, notes sql.NullString
 		err := rows.Scan(
 			&m.ID, &m.ChildID, &m.DeviceID, &m.MeasurementDate, &m.AgeMonths,
 			&m.WeightKg, &m.HeightCm, &m.HeadCircumferenceCm,
-			&photoURL, &m.Status, &m.Method, &m.Source, &notes, &m.CreatedAt,
+			&m.PhotoURL, &m.Status, &m.Method, &m.Source, &m.Notes, &m.CreatedAt,
 		)
 		if err != nil {
 			log.Printf("Scan error: %v", err)
 			continue
 		}
-		if photoURL.Valid {
-			m.PhotoURL = photoURL.String
-		}
-		if notes.Valid {
-			m.Notes = notes.String
-		}
 		measurements = append(measurements, m)
+	}
+	if err := rows.Err(); err != nil {
+		log.Printf("Rows error: %v", err)
+		http.Error(w, `{"error":"Database error"}`, http.StatusInternalServerError)
+		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
