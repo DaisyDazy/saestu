@@ -1,8 +1,10 @@
 import { useState, useRef, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import styles from './UkurSekarang.module.css'
-import { apiFetch } from '../utils/api'
 import PilihBalitaModal from '../components/PilihBalitaModal'
+
+const API_BASE_URL = (import.meta.env.VITE_API_URL || '/api/v1').replace(/\/$/, '')
+
 
 function UkurSekarang() {
   const navigate = useNavigate()
@@ -122,13 +124,15 @@ function UkurSekarang() {
     setResult(null)
     
     try {
-      const res = await apiFetch('/api/detect', {
+      const blob = await (await fetch(imageData)).blob()
+      const formData = new FormData()
+      formData.append('photo', blob, 'baby-photo.jpg')
+      formData.append('max_dim_cm', String(scale * 100))
+      formData.append('method', 'mediapipe')
+
+      const res = await fetch(`${API_BASE_URL}/estimate-length`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          image: imageData,
-          scale_meters: scale
-        })
+        body: formData
       })
       
       // Check if response is ok
@@ -150,9 +154,9 @@ function UkurSekarang() {
             childData: selectedChild,
             measurementData: {
               weight: 9.1,
-              height: data.segmented_height_cm,
+             height: data.length_cm,
               headCircumference: 46.5,
-              image: `data:image/jpeg;base64,${data.annotated_image}`
+             image: data.annotated_image
             }
           }
         })
@@ -161,7 +165,7 @@ function UkurSekarang() {
       }
     } catch (err) {
       console.error('Error analyzing image:', err)
-      setError('Error menghubungi server: ' + err.message + '. Pastikan backend Flask sedang berjalan.')
+        setError('Error menghubungi server: ' + err.message + '. Pastikan backend Flask sedang berjalan.')
     } finally {
       setLoading(false)
     }

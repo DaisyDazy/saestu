@@ -283,6 +283,7 @@ func main() {
 
 	// 3b. Estimasi tinggi badan dari kamera (stateless, tidak menulis DB; dipakai PWA)
 	mux.HandleFunc("POST /api/v1/estimate-length", app.handleEstimateLength)
+	// AI proxy: frontend talks only to Go; Go forwards image analysis to Flask.
 
 	// 4. Children endpoints (PostgreSQL only)
 	if usePostgre {

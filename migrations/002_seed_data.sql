@@ -9,36 +9,36 @@
 -- Seed: Children (Balita Profiles)
 -- ============================================================================
 INSERT INTO children (
-  id, nik, name, gender, birth_date, birth_place, 
+  nik, name, gender, birth_date, birth_place, 
   birth_weight_kg, birth_height_cm, parent_name, parent_type,
   address, email, phone, account_status, created_at
 ) VALUES
   (
-    1, '3404071505250001', 'Muhammad Arka Pratama', 'L', '2025-05-15', 'Sleman',
+    '3404071505250001', 'Muhammad Arka Pratama', 'L', '2025-05-15', 'Sleman',
     3.1, 49.0, 'Ibu Rina Kusuma', 'ibu',
     'Jalan Melati A7, Bandung', 'rinakusuma@saestu.com', '085320202017',
     'Aktif', '2026-11-30T08:00:00Z'
   ),
   (
-    2, '3404072009250002', 'Aisyah Huwwaida', 'P', '2025-09-20', 'Yogyakarta',
+    '3404072009250002', 'Aisyah Huwwaida', 'P', '2025-09-20', 'Yogyakarta',
     2.9, 48.0, 'Ibu Arinal Khusna', 'ibu',
     'Jl. Kenanga No. 12, Sleman', 'arinalkhusna@saestu.com', '081234567890',
     'Aktif', '2026-11-29T08:00:00Z'
   ),
   (
-    3, '3404071002250003', 'Bima Sakti Nugroho', 'L', '2025-02-10', 'Bantul',
+    '3404071002250003', 'Bima Sakti Nugroho', 'L', '2025-02-10', 'Bantul',
     3.3, 50.0, 'Bapak Hendra Nugroho', 'ayah',
     'Jl. Parangtritis KM 6, Bantul', 'hendra.nugroho@saestu.com', '081328001122',
     'Aktif', '2026-11-28T08:00:00Z'
   ),
   (
-    4, '3404070507250004', 'Siti Zahra Ramadhani', 'P', '2025-07-05', 'Sleman',
+    '3404070507250004', 'Siti Zahra Ramadhani', 'P', '2025-07-05', 'Sleman',
     2.8, 47.5, 'Ibu Dewi Lestari', 'ibu',
     'Jl. Kaliurang KM 8, Sleman', 'dewi.lestari@saestu.com', '085712345678',
     'Aktif', '2026-11-27T08:00:00Z'
   ),
   (
-    5, '3404071811250005', 'Rayyan Alfarizi', 'L', '2025-11-18', 'Yogyakarta',
+    '3404071811250005', 'Rayyan Alfarizi', 'L', '2025-11-18', 'Yogyakarta',
     2.7, 46.8, 'Ibu Fitriani', 'ibu',
     'Jl. Magelang No. 45, Yogyakarta', 'fitriani@saestu.com', '082198765432',
     'Aktif', '2026-11-26T08:00:00Z'
@@ -52,48 +52,48 @@ SELECT setval('children_id_seq', (SELECT MAX(id) FROM children), true);
 -- Seed: Measurements (Pengukuran Bayi)
 -- ============================================================================
 INSERT INTO measurements (
-  id, child_id, device_id, measurement_date, age_months,
+  child_id, device_id, measurement_date, age_months,
   weight_kg, height_cm, head_circumference_cm, status, method, source,
   kia_data, created_at
 ) VALUES
   (
-    101, 1, 'ESP32-SCALE-01', '2026-11-15', 18,
+    (SELECT id FROM children WHERE nik = '3404071505250001'), 'ESP32-SCALE-01', '2026-11-15', 18,
     9.8, 76.2, 46.5, 'baik', 'Timbangan IoT & AI Vision', 'real',
     '{"asiStatus": "dilanjutkan", "mpasiStatus": "sudah", "vitaminAStatus": "sudah", "vitaminADose": "biru", "immunizationStatus": "lengkap"}',
     '2026-11-15T09:00:00Z'
   ),
   (
-    102, 1, 'ESP32-SCALE-01', '2026-10-15', 17,
+    (SELECT id FROM children WHERE nik = '3404071505250001'), 'ESP32-SCALE-01', '2026-10-15', 17,
     9.5, 75.1, 46.2, 'baik', 'Timbangan IoT', 'real',
     NULL,
     '2026-10-15T09:00:00Z'
   ),
   (
-    103, 1, 'ESP32-SCALE-01', '2026-09-15', 16,
+    (SELECT id FROM children WHERE nik = '3404071505250001'), 'ESP32-SCALE-01', '2026-09-15', 16,
     9.2, 73.9, 45.9, 'baik', 'Timbangan IoT', 'real',
     NULL,
     '2026-09-15T09:00:00Z'
   ),
   (
-    201, 2, 'ESP32-SCALE-01', '2026-11-14', 14,
+    (SELECT id FROM children WHERE nik = '3404072009250002'), 'ESP32-SCALE-01', '2026-11-14', 14,
     9.2, 72.2, 45.0, 'kurang', 'AI Vision', 'real',
     '{"asiStatus": "dilanjutkan", "mpasiStatus": "sudah", "vitaminAStatus": "sudah", "vitaminADose": "biru", "immunizationStatus": "lengkap"}',
     '2026-11-14T09:00:00Z'
   ),
   (
-    301, 3, 'ESP32-SCALE-01', '2026-11-12', 21,
+    (SELECT id FROM children WHERE nik = '3404071002250003'), 'ESP32-SCALE-01', '2026-11-12', 21,
     10.6, 81.0, 47.4, 'baik', 'Timbangan IoT & AI Vision', 'real',
     '{"asiStatus": "berhenti", "mpasiStatus": "sudah", "vitaminAStatus": "sudah", "vitaminADose": "merah", "immunizationStatus": "lengkap"}',
     '2026-11-12T09:00:00Z'
   ),
   (
-    401, 4, 'ESP32-SCALE-01', '2026-11-10', 16,
+    (SELECT id FROM children WHERE nik = '3404070507250004'), 'ESP32-SCALE-01', '2026-11-10', 16,
     8.6, 72.8, 44.8, 'kurang', 'AI Vision', 'real',
     '{"asiStatus": "dilanjutkan", "mpasiStatus": "sudah", "vitaminAStatus": "belum", "vitaminADose": "biru", "immunizationStatus": "belum"}',
     '2026-11-10T09:00:00Z'
   ),
   (
-    501, 5, 'ESP32-SCALE-01', '2026-11-08', 12,
+    (SELECT id FROM children WHERE nik = '3404071811250005'), 'ESP32-SCALE-01', '2026-11-08', 12,
     8.5, 69.8, 44.2, 'risiko', 'AI Vision', 'real',
     '{"asiStatus": "dilanjutkan", "mpasiStatus": "sudah", "vitaminAStatus": "sudah", "vitaminADose": "biru", "immunizationStatus": "belum"}',
     '2026-11-08T09:00:00Z'
@@ -160,9 +160,9 @@ CREATE TRIGGER update_posyandu_info_updated_at BEFORE UPDATE ON posyandu_info
 -- Seed: Posyandu Info
 -- ============================================================================
 INSERT INTO posyandu_info (
-  id, posyandu_name, kader_names, location, active_period
+  posyandu_name, kader_names, location, active_period
 ) VALUES
-  (1, 'Posyandu Melati Putih', 'Siti Aminah, Dewi Kartika', 'Posyandu Melati RW 05', 'Desember 2026')
+  ('Posyandu Melati Putih', 'Siti Aminah, Dewi Kartika', 'Posyandu Melati RW 05', 'Desember 2026')
 ON CONFLICT (id) DO NOTHING;
 
 -- ============================================================================
