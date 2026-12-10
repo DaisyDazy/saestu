@@ -4,7 +4,8 @@ const CHILDREN_KEY = 'saestu_children_v1'
 const MEASUREMENTS_KEY = 'saestu_measurements_v1'
 
 // Check if backend supports PostgreSQL API
-const USE_API = import.meta.env.VITE_USE_API !== 'false'
+// Local/demo deploy uses seed data until backend is configured explicitly.
+const USE_API = import.meta.env.VITE_USE_API === 'true'
 
 function readJson(key, fallback) {
   try {
@@ -157,7 +158,15 @@ export function getMeasurements() {
 export async function getChildren() {
   if (USE_API) {
     try {
-      const data = await api.getChildren({ status: 'Aktif' })
+      const response = await api.getChildren({ status: 'Aktif' })
+      // API may return a bare array or an envelope such as { data: [...] }.
+      const data = Array.isArray(response)
+        ? response
+        : Array.isArray(response?.data)
+          ? response.data
+          : Array.isArray(response?.children)
+            ? response.children
+            : []
       return data.map(child => ({
         id: child.id,
         name: child.name,

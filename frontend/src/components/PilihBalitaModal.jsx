@@ -2,6 +2,9 @@ import { useState, useEffect } from 'react'
 import styles from './PilihBalitaModal.module.css'
 import TambahBalitaModal from './TambahBalitaModal'
 import { getChildren, addChild, mergeApiChildren } from '../utils/saestuStorage'
+import { apiFetch } from '../utils/api'
+
+const USE_API = import.meta.env.VITE_USE_API === 'true'
 
 function mapChildForModal(c) {
   return {
@@ -18,13 +21,16 @@ function PilihBalitaModal({ isOpen, onClose, onSelect }) {
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedId, setSelectedId] = useState(null)
   const [showTambahBalita, setShowTambahBalita] = useState(false)
-  const [children, setChildren] = useState(() => getChildren().map(mapChildForModal))
+  const [children, setChildren] = useState([])
 
   useEffect(() => {
     if (!isOpen) return
     let active = true
-    setChildren(getChildren().map(mapChildForModal))
-    fetch('/api/v1/children')
+    getChildren().then(data => {
+      if (active) setChildren((Array.isArray(data) ? data : []).map(mapChildForModal))
+    })
+    if (!USE_API) return () => { active = false }
+    apiFetch('/api/v1/children')
       .then(res => (res.ok ? res.json() : null))
       .then(data => {
         if (active && Array.isArray(data) && data.length > 0) {
@@ -42,7 +48,7 @@ function PilihBalitaModal({ isOpen, onClose, onSelect }) {
 
   const handleAddChild = (formData) => {
     const saved = addChild(formData)
-    setChildren(getChildren().map(mapChildForModal))
+    getChildren().then(data => setChildren((Array.isArray(data) ? data : []).map(mapChildForModal)))
     setSelectedId(saved.id)
     setShowTambahBalita(false)
   }

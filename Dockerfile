@@ -42,7 +42,4 @@ ENV UPLOAD_DIR=/app/uploads
 
 EXPOSE 8080
 
-# Persist database and uploads
-VOLUME ["/app/uploads", "/app/data"]
-
 ENTRYPOINT ["/app/saestu-server"]

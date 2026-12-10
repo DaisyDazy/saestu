@@ -9,11 +9,14 @@ import {
   getStatusMeta,
   getGenderMeta
 } from '../utils/saestuStorage'
+import { apiFetch } from '../utils/api'
+
+const USE_API = import.meta.env.VITE_USE_API === 'true'
 
 function DataBalita() {
   const [searchParams] = useSearchParams()
   const [isModalOpen, setIsModalOpen] = useState(false)
-  const [children, setChildren] = useState(() => getChildren())
+  const [children, setChildren] = useState([])
   const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') || '')
   const [sortOrder, setSortOrder] = useState('terbaru')
   const [statusFilter, setStatusFilter] = useState('semua')
@@ -29,8 +32,11 @@ function DataBalita() {
 
   useEffect(() => {
     let active = true
-    setChildren(getChildren())
-    fetch('/api/v1/children')
+    getChildren().then(data => {
+      if (active && Array.isArray(data)) setChildren(data)
+    })
+    if (!USE_API) return () => { active = false }
+    apiFetch('/api/v1/children')
       .then(res => (res.ok ? res.json() : null))
       .then(data => {
         if (active && Array.isArray(data) && data.length > 0) {
@@ -43,7 +49,7 @@ function DataBalita() {
 
   const handleAddChild = (formData) => {
     const saved = addChild(formData)
-    setChildren(getChildren())
+    getChildren().then(data => setChildren(Array.isArray(data) ? data : []))
     setIsModalOpen(false)
     setToastChildName(saved.name)
     setTimeout(() => {
