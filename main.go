@@ -1034,7 +1034,7 @@ func (app *App) handleListChildren(w http.ResponseWriter, r *http.Request) {
 	// view was not recreated after a Supabase migration.
 	query := `SELECT c.id, c.nik, c.name, c.gender, c.birth_date,
 		(EXTRACT(YEAR FROM AGE(c.birth_date)) * 12 + EXTRACT(MONTH FROM AGE(c.birth_date)))::INTEGER,
-		c.parent_name, c.account_status, COUNT(m.id)::INTEGER, MAX(m.measurement_date),
+		COALESCE(c.parent_name, ''), c.account_status, COUNT(m.id)::INTEGER, MAX(m.measurement_date),
 		(SELECT m2.weight_kg FROM measurements m2 WHERE m2.child_id = c.id ORDER BY m2.measurement_date DESC, m2.created_at DESC LIMIT 1),
 		(SELECT m2.height_cm FROM measurements m2 WHERE m2.child_id = c.id ORDER BY m2.measurement_date DESC, m2.created_at DESC LIMIT 1),
 		(SELECT m2.status FROM measurements m2 WHERE m2.child_id = c.id ORDER BY m2.measurement_date DESC, m2.created_at DESC LIMIT 1)
