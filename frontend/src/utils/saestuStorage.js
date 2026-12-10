@@ -243,7 +243,14 @@ export async function getChildById(id) {
 export async function getMeasurementsForChild(childId) {
   if (USE_API) {
     try {
-      const data = await api.getChildMeasurements(childId, { limit: 100 })
+      const response = await api.getChildMeasurements(childId, { limit: 100 })
+      const data = Array.isArray(response)
+        ? response
+        : Array.isArray(response?.data)
+          ? response.data
+          : Array.isArray(response?.measurements)
+            ? response.measurements
+            : []
       return data.map(m => ({
         id: m.id,
         childId: m.child_id,
