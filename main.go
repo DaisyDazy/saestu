@@ -1148,8 +1148,10 @@ func (app *App) handleGetChild(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	query := `SELECT id, nik, name, gender, birth_date, birth_place, birth_weight_kg, birth_height_cm,
-		parent_name, parent_type, address, email, phone, account_status, notes, created_at, updated_at
+	query := `SELECT id, nik, name, gender, birth_date,
+		COALESCE(birth_place, ''), COALESCE(birth_weight_kg, 0), COALESCE(birth_height_cm, 0),
+		COALESCE(parent_name, ''), COALESCE(parent_type, ''), COALESCE(address, ''),
+		COALESCE(email, ''), COALESCE(phone, ''), account_status, COALESCE(notes, ''), created_at, updated_at
 		FROM children WHERE id = $1`
 
 	var c Child
