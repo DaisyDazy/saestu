@@ -17,6 +17,7 @@ function DataBalita() {
   const [searchParams] = useSearchParams()
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [children, setChildren] = useState([])
+  const safeChildren = Array.isArray(children) ? children : []
 
   const normalizeChildren = (value) => {
     if (Array.isArray(value)) return value
@@ -66,17 +67,17 @@ function DataBalita() {
   }
 
   const tabCounts = useMemo(() => ({
-    semua: children.length,
-    baik: children.filter(c => c.status === 'baik').length,
-    kurang: children.filter(c => c.status === 'kurang').length,
-    risiko: children.filter(c => c.status === 'risiko').length
-  }), [children])
+    semua: safeChildren.length,
+    baik: safeChildren.filter(c => c.status === 'baik').length,
+    kurang: safeChildren.filter(c => c.status === 'kurang').length,
+    risiko: safeChildren.filter(c => c.status === 'risiko').length
+  }), [safeChildren])
 
   const filteredChildren = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
     const effectiveStatus = activeTab !== 'semua' ? activeTab : statusFilter
 
-    const list = children.filter(c => {
+    const list = safeChildren.filter(c => {
       const matchesQuery =
         !q ||
         c.name.toLowerCase().includes(q) ||
@@ -91,7 +92,7 @@ function DataBalita() {
       const db = new Date(b.createdAt || 0).getTime()
       return sortOrder === 'terlama' ? da - db : db - da
     })
-  }, [children, searchQuery, sortOrder, statusFilter, activeTab])
+  }, [safeChildren, searchQuery, sortOrder, statusFilter, activeTab])
 
   return (
     <div className={styles.container}>

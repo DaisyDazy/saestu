@@ -70,7 +70,8 @@ function DetailBalita() {
     }, 3200)
   }
 
-  const latest = measurements[0]
+  const safeMeasurements = Array.isArray(measurements) ? measurements : []
+  const latest = safeMeasurements[0]
   const currentWeight = latest?.weight ?? childRecord?.weight ?? 0
   const currentHeight = latest?.height ?? childRecord?.height ?? 0
   const ageMonths = childRecord?.ageMonths ?? 14
@@ -271,13 +272,13 @@ function DetailBalita() {
                   </tr>
                 </thead>
                 <tbody>
-                  {measurements.length === 0 ? (
+                  {safeMeasurements.length === 0 ? (
                     <tr>
                       <td colSpan="7" style={{ textAlign: 'center', color: 'var(--color-neutral-500)', padding: '24px' }}>
                         Belum ada riwayat pengukuran untuk balita ini.
                       </td>
                     </tr>
-                  ) : measurements.map(item => {
+                  ) : safeMeasurements.map(item => {
                     const rowStatus = getStatusMeta(item.status)
                     return (
                       <tr key={item.id}>
