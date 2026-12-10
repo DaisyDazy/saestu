@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import styles from './UkurSekarang.module.css'
+import { apiFetch } from '../utils/api'
 import PilihBalitaModal from '../components/PilihBalitaModal'
 
 function UkurSekarang() {
@@ -121,7 +122,7 @@ function UkurSekarang() {
     setResult(null)
     
     try {
-      const res = await fetch('/api/detect', {
+      const res = await apiFetch('/api/detect', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

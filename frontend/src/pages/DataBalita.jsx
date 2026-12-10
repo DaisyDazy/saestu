@@ -9,6 +9,7 @@ import {
   getStatusMeta,
   getGenderMeta
 } from '../utils/saestuStorage'
+import { apiFetch } from '../utils/api'
 
 function DataBalita() {
   const [searchParams] = useSearchParams()
@@ -30,7 +31,7 @@ function DataBalita() {
   useEffect(() => {
     let active = true
     setChildren(getChildren())
-    fetch('/api/v1/children')
+    apiFetch('/api/v1/children')
       .then(res => (res.ok ? res.json() : null))
       .then(data => {
         if (active && Array.isArray(data) && data.length > 0) {

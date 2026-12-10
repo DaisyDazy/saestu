@@ -340,7 +340,7 @@ def estimate_mediapipe(img, ppm=None, max_dim_cm=100.0, output_annotated_path=No
     coverage = pose_bbox_area / (w * h)
     
     bbox_quality = min(1.0, coverage / 0.12)
-    edge_clipped = (x0 < 5 or y0 < 5 or x1 > w - 5 or y1 > h - 5)
+    edge_clipped = bool(x0 < 5 or y0 < 5 or x1 > w - 5 or y1 > h - 5)
     if edge_clipped:
         bbox_quality *= 0.55
     
@@ -397,7 +397,7 @@ def estimate_mediapipe(img, ppm=None, max_dim_cm=100.0, output_annotated_path=No
             "angle_deg": round(angle_deg, 1),
             "angle_correction": round(float(angle_correction_factor), 3),
             "infant_correction": infant_correction,
-            "edge_clipped": edge_clipped
+            "edge_clipped": bool(edge_clipped)
         },
         "segments_px": {
             "crown_to_shoulder": round(float(seg_crown_shoulder), 1),
@@ -462,10 +462,10 @@ def estimate_contour_caliper(img, ppm=None, max_dim_cm=100.0, marker_info=None, 
     # === QUALITY METRICS ===
     area_ratio = cv2.contourArea(contour) / (h * w)
     
-    touches_border = (np.any(mask[0, :] > 0) or 
-                     np.any(mask[-1, :] > 0) or 
-                     np.any(mask[:, 0] > 0) or 
-                     np.any(mask[:, -1] > 0))
+    touches_border = bool(np.any(mask[0, :] > 0) or 
+                         np.any(mask[-1, :] > 0) or 
+                         np.any(mask[:, 0] > 0) or 
+                         np.any(mask[:, -1] > 0))
     
     base_confidence = 0.88
     coverage_factor = min(1.0, area_ratio / 0.18)
@@ -514,9 +514,9 @@ def estimate_contour_caliper(img, ppm=None, max_dim_cm=100.0, marker_info=None, 
         "confidence": round(float(confidence), 3),
         "quality": {
             "body_area_ratio": round(float(area_ratio), 3),
-            "body_complete": not touches_border,
+            "body_complete": bool(not touches_border),
             "contour_smoothness": round(float(smoothness), 3),
-            "shadow_suspected": smoothness < 0.85
+            "shadow_suspected": bool(smoothness < 0.85)
         },
         "annotated_image": output_annotated_path if annotated_saved else None
     }

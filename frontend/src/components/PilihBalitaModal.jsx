@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import styles from './PilihBalitaModal.module.css'
 import TambahBalitaModal from './TambahBalitaModal'
 import { getChildren, addChild, mergeApiChildren } from '../utils/saestuStorage'
+import { apiFetch } from '../utils/api'
 
 function mapChildForModal(c) {
   return {
@@ -24,7 +25,7 @@ function PilihBalitaModal({ isOpen, onClose, onSelect }) {
     if (!isOpen) return
     let active = true
     setChildren(getChildren().map(mapChildForModal))
-    fetch('/api/v1/children')
+    apiFetch('/api/v1/children')
       .then(res => (res.ok ? res.json() : null))
       .then(data => {
         if (active && Array.isArray(data) && data.length > 0) {
