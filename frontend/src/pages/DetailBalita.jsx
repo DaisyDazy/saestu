@@ -21,13 +21,9 @@ function DetailBalita() {
   const { id } = useParams()
   const [activeTab, setActiveTab] = useState('riwayat')
   const [childRecord, setChildRecord] = useState(() => {
-    const byId = id ? getChildById(id) : null
-    return byId || location.state?.child || getChildren()[0] || null
+    return location.state?.child || null
   })
-  const [measurements, setMeasurements] = useState(() => {
-    const targetId = id || location.state?.child?.id || 1
-    return getMeasurementsForChild(targetId)
-  })
+  const [measurements, setMeasurements] = useState([])
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [isEditOpen, setIsEditOpen] = useState(false)
   const [editForm, setEditForm] = useState({})
@@ -49,12 +45,22 @@ function DetailBalita() {
   }, [])
 
   useEffect(() => {
-    const byId = id ? getChildById(id) : null
-    const resolved = byId || location.state?.child || getChildren()[0] || null
-    setChildRecord(resolved)
-    if (resolved?.id) {
-      setMeasurements(getMeasurementsForChild(resolved.id))
+    let active = true
+    async function loadDetail() {
+      const byId = id ? await getChildById(id) : null
+      const list = await getChildren()
+      const resolved = byId || location.state?.child || list?.[0] || null
+      if (!active) return
+      setChildRecord(resolved)
+      if (resolved?.id) {
+        const history = await getMeasurementsForChild(resolved.id)
+        if (active) setMeasurements(Array.isArray(history) ? history : [])
+      } else {
+        setMeasurements([])
+      }
     }
+    loadDetail()
+    return () => { active = false }
   }, [id, location.state])
 
   const showToast = (title, desc) => {
@@ -131,7 +137,8 @@ function DetailBalita() {
   const handleConfirmDelete = () => {
     if (!deleteTarget) return
     deleteMeasurement(deleteTarget.id)
-    setMeasurements(getMeasurementsForChild(childData.id))
+    Promise.resolve(getMeasurementsForChild(childData.id))
+      .then(history => setMeasurements(Array.isArray(history) ? history : []))
     setChildRecord(getChildById(childData.id))
     setDeleteTarget(null)
     showToast('Riwayat Dihapus', 'Catatan pengukuran berhasil dihapus.')
