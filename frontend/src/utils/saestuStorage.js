@@ -1,5 +1,10 @@
+import { api } from '../api/client'
+
 const CHILDREN_KEY = 'saestu_children_v1'
 const MEASUREMENTS_KEY = 'saestu_measurements_v1'
+
+// Check if backend supports PostgreSQL API
+const USE_API = import.meta.env.VITE_USE_API !== 'false'
 
 const SEED_CHILDREN = [
   {
@@ -322,7 +327,31 @@ export function getMeasurements() {
 }
 
 /** Ambil daftar anak beserta ringkasan pengukuran terakhirnya. */
-export function getChildren() {
+export async function getChildren() {
+  if (USE_API) {
+    try {
+      const data = await api.getChildren({ status: 'Aktif' })
+      return data.map(child => ({
+        id: child.id,
+        name: child.name,
+        nik: child.nik,
+        gender: child.gender,
+        birthDate: child.birth_date,
+        ageMonths: child.age_months,
+        parentName: child.parent_name,
+        weight: child.latest_weight_kg || 0,
+        height: child.latest_height_cm || 0,
+        status: child.latest_status || 'baik',
+        lastMeasuredDate: child.last_measurement_date,
+        measurementCount: child.measurement_count
+      }))
+    } catch (err) {
+      console.error('Failed to fetch children from API:', err)
+      // Fallback to localStorage
+    }
+  }
+
+  // localStorage fallback
   const { children, measurements } = ensureInitialized()
   return children.map(child => {
     const childHistory = measurements
@@ -343,18 +372,89 @@ export function getChildren() {
 }
 
 /** Ambil satu anak berdasarkan ID. */
-export function getChildById(id) {
-  const list = getChildren()
+export async function getChildById(id) {
+  if (USE_API) {
+    try {
+      const child = await api.getChild(id)
+      return {
+        id: child.id,
+        name: child.name,
+        nik: child.nik,
+        gender: child.gender,
+        birthDate: child.birth_date,
+        birthPlace: child.birth_place,
+        birthWeight: child.birth_weight_kg,
+        birthHeight: child.birth_height_cm,
+        parentName: child.parent_name,
+        parentType: child.parent_type,
+        address: child.address,
+        email: child.email,
+        phone: child.phone,
+        accountStatus: child.account_status,
+        ageMonths: calcAgeMonths(child.birth_date)
+      }
+    } catch (err) {
+      console.error('Failed to fetch child:', err)
+      return null
+    }
+  }
+
+  const list = await getChildren()
   return list.find(c => Number(c.id) === Number(id)) || null
 }
 
 /** Ambil riwayat pengukuran milik satu anak. */
-export function getMeasurementsForChild(childId) {
+export async function getMeasurementsForChild(childId) {
+  if (USE_API) {
+    try {
+      const data = await api.getChildMeasurements(childId, { limit: 100 })
+      return data.map(m => ({
+        id: m.id,
+        childId: m.child_id,
+        date: m.measurement_date,
+        ageMonths: m.age_months,
+        weight: m.weight_kg,
+        height: m.height_cm,
+        headCircumference: m.head_circumference_cm,
+        status: m.status || 'baik',
+        method: m.method,
+        photoUrl: m.photo_url
+      }))
+    } catch (err) {
+      console.error('Failed to fetch measurements:', err)
+      return []
+    }
+  }
+
   return getMeasurements().filter(m => Number(m.childId) === Number(childId))
 }
 
 /** Tambahkan balita baru dan simpan ke localStorage. */
-export function addChild(formData) {
+export async function addChild(formData) {
+  if (USE_API) {
+    try {
+      const response = await api.createChild({
+        nik: formData.nik,
+        name: formData.name,
+        gender: formData.gender,
+        birth_date: formData.birthDate,
+        birth_place: formData.birthPlace,
+        birth_weight_kg: parseFloat(formData.birthWeight) || 0,
+        birth_height_cm: parseFloat(formData.birthHeight) || 0,
+        parent_name: formData.parentName,
+        parent_type: formData.parentType || 'ibu',
+        address: formData.address,
+        email: formData.email,
+        phone: formData.phone
+      })
+      return response.data
+    } catch (err) {
+      console.error('Failed to add child:', err)
+      throw err
+    }
+  }
+
+  // localStorage fallback
   const { children } = ensureInitialized()
   const newChild = {
     id: Date.now(),
@@ -375,7 +475,7 @@ export function addChild(formData) {
   }
   const updated = [newChild, ...children]
   writeJson(CHILDREN_KEY, updated)
-  return getChildById(newChild.id)
+  return await getChildById(newChild.id)
 }
 
 /** Perbarui informasi identitas balita di localStorage. */

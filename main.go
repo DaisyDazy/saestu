@@ -13,28 +13,79 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 
+	"saestu-iot/db"
+
+	_ "github.com/lib/pq"
 	_ "modernc.org/sqlite"
 )
 
+// Child represents balita profile
+type Child struct {
+	ID            int64     `json:"id"`
+	NIK           string    `json:"nik"`
+	Name          string    `json:"name"`
+	Gender        string    `json:"gender"`
+	BirthDate     string    `json:"birth_date"`
+	BirthPlace    string    `json:"birth_place,omitempty"`
+	BirthWeightKg float64   `json:"birth_weight_kg,omitempty"`
+	BirthHeightCm float64   `json:"birth_height_cm,omitempty"`
+	ParentName    string    `json:"parent_name,omitempty"`
+	ParentType    string    `json:"parent_type,omitempty"`
+	Address       string    `json:"address,omitempty"`
+	Email         string    `json:"email,omitempty"`
+	Phone         string    `json:"phone,omitempty"`
+	AccountStatus string    `json:"account_status"`
+	Notes         string    `json:"notes,omitempty"`
+	CreatedAt     time.Time `json:"created_at"`
+	UpdatedAt     time.Time `json:"updated_at"`
+}
+
+// ChildSummary for dashboard display
+type ChildSummary struct {
+	ID                  int64    `json:"id"`
+	NIK                 string   `json:"nik"`
+	Name                string   `json:"name"`
+	Gender              string   `json:"gender"`
+	BirthDate           string   `json:"birth_date"`
+	AgeMonths           int      `json:"age_months"`
+	ParentName          string   `json:"parent_name"`
+	AccountStatus       string   `json:"account_status"`
+	MeasurementCount    int      `json:"measurement_count"`
+	LastMeasurementDate *string  `json:"last_measurement_date"`
+	LatestWeightKg      *float64 `json:"latest_weight_kg"`
+	LatestHeightCm      *float64 `json:"latest_height_cm"`
+	LatestStatus        *string  `json:"latest_status"`
+}
+
 // Measurement represents baby weight and length data
 type Measurement struct {
-	ID          int64     `json:"id"`
-	DeviceID    string    `json:"device_id"`
-	WeightGrams float64   `json:"weight_grams"`
-	LengthCM    float64   `json:"length_cm"`
-	PhotoURL    string    `json:"photo_url,omitempty"`
-	Notes       string    `json:"notes,omitempty"`
-	Source      string    `json:"source"` // "real" | "mock"
-	CreatedAt   time.Time `json:"created_at"`
+	ID                  int64     `json:"id"`
+	ChildID             *int64    `json:"child_id,omitempty"`
+	DeviceID            string    `json:"device_id"`
+	WeightGrams         float64   `json:"weight_grams"`
+	LengthCM            float64   `json:"length_cm"`
+	PhotoURL            string    `json:"photo_url,omitempty"`
+	Notes               string    `json:"notes,omitempty"`
+	Source              string    `json:"source"` // "real" | "mock"
+	CreatedAt           time.Time `json:"created_at"`
+	MeasurementDate     string    `json:"measurement_date,omitempty"`
+	AgeMonths           *int      `json:"age_months,omitempty"`
+	WeightKg            *float64  `json:"weight_kg,omitempty"`
+	HeightCm            *float64  `json:"height_cm,omitempty"`
+	HeadCircumferenceCm *float64  `json:"head_circumference_cm,omitempty"`
+	Status              *string   `json:"status,omitempty"`
+	Method              *string   `json:"method,omitempty"`
 }
 
 // IngestionPayload is for JSON POST
 type IngestionPayload struct {
+	ChildID     *int64  `json:"child_id,omitempty"`
 	DeviceID    string  `json:"device_id"`
 	WeightGrams float64 `json:"weight_grams"`
 	LengthCM    float64 `json:"length_cm"`
@@ -117,13 +168,14 @@ func (b *SSEBroker) send(msgType string, data any) {
 
 // App context
 type App struct {
-	db        *sql.DB
-	broker    *SSEBroker
-	upload    string
-	mockMu    sync.Mutex
-	mockOn    bool
-	mockStop  chan struct{}
-	deviceKey string
+	db         *sql.DB
+	broker     *SSEBroker
+	upload     string
+	mockMu     sync.Mutex
+	mockOn     bool
+	mockStop   chan struct{}
+	deviceKey  string
+	usePostgre bool
 }
 
 func main() {
@@ -132,33 +184,64 @@ func main() {
 		port = "8080"
 	}
 
-	// 1. Tentukan direktori database & auto-detect volume persistent
-	dbPath := os.Getenv("DB_PATH")
-	if dbPath == "" {
-		if _, err := os.Stat("/app/data"); err == nil {
-			dbPath = "/app/data/saestu_iot.db"
-		} else if _, err := os.Stat("./data"); err == nil {
-			dbPath = "./data/saestu_iot.db"
-		} else {
-			dbPath = "saestu_iot.db"
+	// Check for PostgreSQL DATABASE_URL
+	databaseURL := os.Getenv("DATABASE_URL")
+	usePostgre := databaseURL != ""
+
+	var dbConn *sql.DB
+	var err error
+
+	if usePostgre {
+		// PostgreSQL mode (Supabase)
+		log.Printf("🐘 Using PostgreSQL database")
+		cfg := db.GetConfigFromEnv()
+		dbConn, err = db.Connect(cfg)
+		if err != nil {
+			log.Fatalf("Failed to connect to PostgreSQL: %v", err)
 		}
-	}
-
-	if dbDir := filepath.Dir(dbPath); dbDir != "." && dbDir != "" {
-		_ = os.MkdirAll(dbDir, 0755)
-	}
-
-	// Auto-migrasi file db lama jika baru pertama kali pakai volume persistent
-	if dbPath != "saestu_iot.db" {
-		if _, err := os.Stat(dbPath); os.IsNotExist(err) {
-			if _, oldErr := os.Stat("saestu_iot.db"); oldErr == nil {
-				log.Printf("📦 Memindahkan saestu_iot.db lama ke volume persistent: %s", dbPath)
-				_ = os.Rename("saestu_iot.db", dbPath)
+		log.Printf("✅ PostgreSQL connected successfully")
+	} else {
+		// SQLite mode (backward compatibility)
+		log.Printf("📦 Using SQLite database (legacy mode)")
+		dbPath := os.Getenv("DB_PATH")
+		if dbPath == "" {
+			if _, err := os.Stat("/app/data"); err == nil {
+				dbPath = "/app/data/saestu_iot.db"
+			} else if _, err := os.Stat("./data"); err == nil {
+				dbPath = "./data/saestu_iot.db"
+			} else {
+				dbPath = "saestu_iot.db"
 			}
 		}
-	}
 
-	// 2. Tentukan direktori upload foto
+		if dbDir := filepath.Dir(dbPath); dbDir != "." && dbDir != "" {
+			_ = os.MkdirAll(dbDir, 0755)
+		}
+
+		// Auto-migrate old db file
+		if dbPath != "saestu_iot.db" {
+			if _, err := os.Stat(dbPath); os.IsNotExist(err) {
+				if _, oldErr := os.Stat("saestu_iot.db"); oldErr == nil {
+					log.Printf("📦 Memindahkan saestu_iot.db lama ke volume persistent: %s", dbPath)
+					_ = os.Rename("saestu_iot.db", dbPath)
+				}
+			}
+		}
+
+		log.Printf("📁 Database path : %s", dbPath)
+
+		dbConn, err = sql.Open("sqlite", dbPath)
+		if err != nil {
+			log.Fatalf("Failed to open SQLite db: %v", err)
+		}
+
+		if err := initDB(dbConn); err != nil {
+			log.Fatalf("Failed to init SQLite schema: %v", err)
+		}
+	}
+	defer dbConn.Close()
+
+	// Setup upload directory
 	uploadDir := os.Getenv("UPLOAD_DIR")
 	if uploadDir == "" {
 		if _, err := os.Stat("/app/uploads"); err == nil {
@@ -170,31 +253,20 @@ func main() {
 	if err := os.MkdirAll(uploadDir, 0755); err != nil {
 		log.Fatalf("Failed to create upload dir: %v", err)
 	}
-
-	log.Printf("📁 Database path : %s", dbPath)
 	log.Printf("📸 Uploads path  : %s", uploadDir)
-
-	db, err := sql.Open("sqlite", dbPath)
-	if err != nil {
-		log.Fatalf("Failed to open db: %v", err)
-	}
-	defer db.Close()
-
-	if err := initDB(db); err != nil {
-		log.Fatalf("Failed to init db schema: %v", err)
-	}
 
 	// PoC: DEVICE_API_KEY opsional. Kosong = endpoint tulis terbuka (jangan untuk produksi).
 	deviceKey := os.Getenv("DEVICE_API_KEY")
 	if deviceKey == "" {
-		log.Printf("WARNING: DEVICE_API_KEY kosong, endpoint tulis TIDAK diautentikasi (mode PoC).")
+		log.Printf("⚠️  WARNING: DEVICE_API_KEY kosong, endpoint tulis TIDAK diautentikasi (mode PoC).")
 	}
 
 	app := &App{
-		db:        db,
-		broker:    newSSEBroker(),
-		upload:    uploadDir,
-		deviceKey: deviceKey,
+		db:         dbConn,
+		broker:     newSSEBroker(),
+		upload:     uploadDir,
+		deviceKey:  deviceKey,
+		usePostgre: usePostgre,
 	}
 
 	mux := http.NewServeMux()
@@ -212,7 +284,16 @@ func main() {
 	// 3b. Estimasi tinggi badan dari kamera (stateless, tidak menulis DB; dipakai PWA)
 	mux.HandleFunc("POST /api/v1/estimate-length", app.handleEstimateLength)
 
-	// 4. Query & Dashboard
+	// 4. Children endpoints (PostgreSQL only)
+	if usePostgre {
+		mux.HandleFunc("GET /api/v1/children", app.handleListChildren)
+		mux.HandleFunc("POST /api/v1/children", app.handleCreateChild)
+		mux.HandleFunc("GET /api/v1/children/{id}", app.handleGetChild)
+		mux.HandleFunc("PUT /api/v1/children/{id}", app.handleUpdateChild)
+		mux.HandleFunc("GET /api/v1/children/{id}/measurements", app.handleGetChildMeasurements)
+	}
+
+	// 5. Query & Dashboard
 	// Mock HANYA aktif kalau ENABLE_MOCK=true (dev/demo). Di produksi route-nya tidak ada.
 	if os.Getenv("ENABLE_MOCK") == "true" {
 		log.Printf("WARNING: ENABLE_MOCK=true, endpoint mock aktif. Jangan dipakai di produksi.")
@@ -391,7 +472,7 @@ func (app *App) handleLiveTelemetry(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte(`{"status":"ok"}`))
 }
 
-// 2. Handle Committed Measurement (Written to SQLite DB)
+// 2. Handle Committed Measurement (Written to DB)
 func (app *App) handleJSONIngest(w http.ResponseWriter, r *http.Request) {
 	var payload IngestionPayload
 	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
@@ -409,19 +490,54 @@ func (app *App) handleJSONIngest(w http.ResponseWriter, r *http.Request) {
 	}
 
 	now := time.Now().UTC()
-	res, err := app.db.Exec(
-		`INSERT INTO measurements (device_id, weight_grams, length_cm, notes, source, created_at) VALUES (?, ?, ?, ?, 'real', ?)`,
-		payload.DeviceID, payload.WeightGrams, payload.LengthCM, payload.Notes, now,
-	)
+	var id int64
+	var err error
+
+	if app.usePostgre && payload.ChildID != nil {
+		// PostgreSQL with child_id
+		var exists bool
+		err := app.db.QueryRow(`SELECT EXISTS(SELECT 1 FROM children WHERE id = $1 AND account_status = 'Aktif')`, payload.ChildID).Scan(&exists)
+		if err != nil || !exists {
+			http.Error(w, `{"error":"Invalid child_id or child inactive"}`, http.StatusBadRequest)
+			return
+		}
+
+		// Calculate age and status
+		var ageMonths int
+		app.db.QueryRow(`SELECT calculate_age_months(birth_date) FROM children WHERE id = $1`, payload.ChildID).Scan(&ageMonths)
+
+		weightKg := payload.WeightGrams / 1000.0
+		heightCm := payload.LengthCM
+
+		var status string
+		app.db.QueryRow(`SELECT get_growth_status($1, $2, $3)`, weightKg, heightCm, ageMonths).Scan(&status)
+
+		query := `INSERT INTO measurements 
+			(child_id, device_id, weight_kg, height_cm, age_months, status, notes, source)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, 'real')
+			RETURNING id`
+
+		err = app.db.QueryRow(query, payload.ChildID, payload.DeviceID, weightKg, heightCm, ageMonths, status, payload.Notes).Scan(&id)
+	} else {
+		// SQLite legacy mode (no child_id)
+		res, err := app.db.Exec(
+			`INSERT INTO measurements (device_id, weight_grams, length_cm, notes, source, created_at) VALUES (?, ?, ?, ?, 'real', ?)`,
+			payload.DeviceID, payload.WeightGrams, payload.LengthCM, payload.Notes, now,
+		)
+		if err == nil {
+			id, _ = res.LastInsertId()
+		}
+	}
+
 	if err != nil {
 		log.Printf("DB error: %v", err)
 		http.Error(w, `{"error":"Database error"}`, http.StatusInternalServerError)
 		return
 	}
 
-	id, _ := res.LastInsertId()
 	m := Measurement{
 		ID:          id,
+		ChildID:     payload.ChildID,
 		DeviceID:    payload.DeviceID,
 		WeightGrams: payload.WeightGrams,
 		LengthCM:    payload.LengthCM,
@@ -896,6 +1012,276 @@ func (app *App) runMockWorker(stop <-chan struct{}) {
 			app.injectMockMeasurement("MOCK-ESP32")
 		}
 	}
+}
+
+// ============================================================================
+// Children API Handlers (PostgreSQL only)
+// ============================================================================
+
+func (app *App) handleListChildren(w http.ResponseWriter, r *http.Request) {
+	if !app.usePostgre {
+		http.Error(w, `{"error":"Children API requires PostgreSQL"}`, http.StatusNotImplemented)
+		return
+	}
+
+	status := r.URL.Query().Get("status")
+	if status == "" {
+		status = "Aktif"
+	}
+
+	query := `SELECT id, nik, name, gender, birth_date, age_months, parent_name, account_status,
+		measurement_count, last_measurement_date, latest_weight_kg, latest_height_cm, latest_status
+		FROM children_summary WHERE account_status = $1 ORDER BY name ASC`
+
+	rows, err := app.db.Query(query, status)
+	if err != nil {
+		log.Printf("DB query error: %v", err)
+		http.Error(w, `{"error":"Database error"}`, http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+
+	children := []ChildSummary{}
+	for rows.Next() {
+		var c ChildSummary
+		err := rows.Scan(
+			&c.ID, &c.NIK, &c.Name, &c.Gender, &c.BirthDate, &c.AgeMonths,
+			&c.ParentName, &c.AccountStatus, &c.MeasurementCount,
+			&c.LastMeasurementDate, &c.LatestWeightKg, &c.LatestHeightCm, &c.LatestStatus,
+		)
+		if err != nil {
+			log.Printf("Scan error: %v", err)
+			continue
+		}
+		children = append(children, c)
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(children)
+}
+
+func (app *App) handleCreateChild(w http.ResponseWriter, r *http.Request) {
+	if !app.usePostgre {
+		http.Error(w, `{"error":"Children API requires PostgreSQL"}`, http.StatusNotImplemented)
+		return
+	}
+
+	var child Child
+	if err := json.NewDecoder(r.Body).Decode(&child); err != nil {
+		http.Error(w, `{"error":"Invalid JSON"}`, http.StatusBadRequest)
+		return
+	}
+
+	// Validate NIK (16 digits)
+	if !regexp.MustCompile(`^\d{16}$`).MatchString(child.NIK) {
+		http.Error(w, `{"error":"NIK must be 16 digits"}`, http.StatusBadRequest)
+		return
+	}
+
+	// Validate gender
+	if child.Gender != "L" && child.Gender != "P" {
+		http.Error(w, `{"error":"Gender must be L or P"}`, http.StatusBadRequest)
+		return
+	}
+
+	// Validate name
+	if strings.TrimSpace(child.Name) == "" {
+		http.Error(w, `{"error":"Name is required"}`, http.StatusBadRequest)
+		return
+	}
+
+	// Insert to database
+	query := `INSERT INTO children 
+		(nik, name, gender, birth_date, birth_place, birth_weight_kg, birth_height_cm,
+		 parent_name, parent_type, address, email, phone)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+		RETURNING id, created_at, updated_at`
+
+	err := app.db.QueryRow(
+		query,
+		child.NIK, child.Name, child.Gender, child.BirthDate, child.BirthPlace,
+		child.BirthWeightKg, child.BirthHeightCm, child.ParentName, child.ParentType,
+		child.Address, child.Email, child.Phone,
+	).Scan(&child.ID, &child.CreatedAt, &child.UpdatedAt)
+
+	if err != nil {
+		if strings.Contains(err.Error(), "duplicate key") || strings.Contains(err.Error(), "UNIQUE constraint") {
+			http.Error(w, `{"error":"NIK already registered"}`, http.StatusConflict)
+			return
+		}
+		log.Printf("DB insert error: %v", err)
+		http.Error(w, `{"error":"Database error"}`, http.StatusInternalServerError)
+		return
+	}
+
+	child.AccountStatus = "Aktif"
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	json.NewEncoder(w).Encode(map[string]any{
+		"status":  "success",
+		"message": "Child registered",
+		"data":    child,
+	})
+}
+
+func (app *App) handleGetChild(w http.ResponseWriter, r *http.Request) {
+	if !app.usePostgre {
+		http.Error(w, `{"error":"Children API requires PostgreSQL"}`, http.StatusNotImplemented)
+		return
+	}
+
+	idStr := r.PathValue("id")
+	id, err := strconv.ParseInt(idStr, 10, 64)
+	if err != nil {
+		http.Error(w, `{"error":"Invalid ID"}`, http.StatusBadRequest)
+		return
+	}
+
+	query := `SELECT id, nik, name, gender, birth_date, birth_place, birth_weight_kg, birth_height_cm,
+		parent_name, parent_type, address, email, phone, account_status, notes, created_at, updated_at
+		FROM children WHERE id = $1`
+
+	var c Child
+	err = app.db.QueryRow(query, id).Scan(
+		&c.ID, &c.NIK, &c.Name, &c.Gender, &c.BirthDate, &c.BirthPlace, &c.BirthWeightKg, &c.BirthHeightCm,
+		&c.ParentName, &c.ParentType, &c.Address, &c.Email, &c.Phone, &c.AccountStatus, &c.Notes,
+		&c.CreatedAt, &c.UpdatedAt,
+	)
+
+	if err == sql.ErrNoRows {
+		http.Error(w, `{"error":"Child not found"}`, http.StatusNotFound)
+		return
+	}
+	if err != nil {
+		log.Printf("DB query error: %v", err)
+		http.Error(w, `{"error":"Database error"}`, http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(c)
+}
+
+func (app *App) handleUpdateChild(w http.ResponseWriter, r *http.Request) {
+	if !app.usePostgre {
+		http.Error(w, `{"error":"Children API requires PostgreSQL"}`, http.StatusNotImplemented)
+		return
+	}
+
+	idStr := r.PathValue("id")
+	id, err := strconv.ParseInt(idStr, 10, 64)
+	if err != nil {
+		http.Error(w, `{"error":"Invalid ID"}`, http.StatusBadRequest)
+		return
+	}
+
+	var updates map[string]any
+	if err := json.NewDecoder(r.Body).Decode(&updates); err != nil {
+		http.Error(w, `{"error":"Invalid JSON"}`, http.StatusBadRequest)
+		return
+	}
+
+	// Build dynamic UPDATE query
+	setClauses := []string{}
+	args := []any{}
+	argIdx := 1
+
+	allowedFields := map[string]bool{
+		"name": true, "phone": true, "address": true, "email": true,
+		"account_status": true, "notes": true, "parent_name": true,
+	}
+
+	for field, value := range updates {
+		if allowedFields[field] {
+			setClauses = append(setClauses, fmt.Sprintf("%s = $%d", field, argIdx))
+			args = append(args, value)
+			argIdx++
+		}
+	}
+
+	if len(setClauses) == 0 {
+		http.Error(w, `{"error":"No valid fields to update"}`, http.StatusBadRequest)
+		return
+	}
+
+	args = append(args, id)
+	query := fmt.Sprintf("UPDATE children SET %s WHERE id = $%d RETURNING id", strings.Join(setClauses, ", "), argIdx)
+
+	var updatedID int64
+	err = app.db.QueryRow(query, args...).Scan(&updatedID)
+	if err == sql.ErrNoRows {
+		http.Error(w, `{"error":"Child not found"}`, http.StatusNotFound)
+		return
+	}
+	if err != nil {
+		log.Printf("DB update error: %v", err)
+		http.Error(w, `{"error":"Database error"}`, http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]any{
+		"status":  "success",
+		"message": "Child updated",
+	})
+}
+
+func (app *App) handleGetChildMeasurements(w http.ResponseWriter, r *http.Request) {
+	if !app.usePostgre {
+		http.Error(w, `{"error":"Children API requires PostgreSQL"}`, http.StatusNotImplemented)
+		return
+	}
+
+	idStr := r.PathValue("id")
+	childID, err := strconv.ParseInt(idStr, 10, 64)
+	if err != nil {
+		http.Error(w, `{"error":"Invalid ID"}`, http.StatusBadRequest)
+		return
+	}
+
+	limitStr := r.URL.Query().Get("limit")
+	limit := 50
+	if l, err := strconv.Atoi(limitStr); err == nil && l > 0 && l <= 500 {
+		limit = l
+	}
+
+	query := `SELECT id, child_id, device_id, measurement_date, age_months, weight_kg, height_cm,
+		head_circumference_cm, photo_url, status, method, source, notes, created_at
+		FROM measurements WHERE child_id = $1 ORDER BY measurement_date DESC, created_at DESC LIMIT $2`
+
+	rows, err := app.db.Query(query, childID, limit)
+	if err != nil {
+		log.Printf("DB query error: %v", err)
+		http.Error(w, `{"error":"Database error"}`, http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+
+	measurements := []Measurement{}
+	for rows.Next() {
+		var m Measurement
+		var photoURL, notes sql.NullString
+		err := rows.Scan(
+			&m.ID, &m.ChildID, &m.DeviceID, &m.MeasurementDate, &m.AgeMonths,
+			&m.WeightKg, &m.HeightCm, &m.HeadCircumferenceCm,
+			&photoURL, &m.Status, &m.Method, &m.Source, &notes, &m.CreatedAt,
+		)
+		if err != nil {
+			log.Printf("Scan error: %v", err)
+			continue
+		}
+		if photoURL.Valid {
+			m.PhotoURL = photoURL.String
+		}
+		if notes.Valid {
+			m.Notes = notes.String
+		}
+		measurements = append(measurements, m)
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(measurements)
 }
 
 const dashboardHTML = `<!DOCTYPE html>
