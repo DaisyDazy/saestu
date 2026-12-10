@@ -6,179 +6,6 @@ const MEASUREMENTS_KEY = 'saestu_measurements_v1'
 // Check if backend supports PostgreSQL API
 const USE_API = import.meta.env.VITE_USE_API !== 'false'
 
-const SEED_CHILDREN = [
-  {
-    id: 1,
-    name: 'Muhammad Arka Pratama',
-    nik: '3404071505250001',
-    gender: 'L',
-    birthPlace: 'Sleman',
-    birthDate: '2025-05-15',
-    birthWeight: 3.1,
-    birthHeight: 49.0,
-    parentName: 'Ibu Rina Kusuma',
-    parentType: 'ibu',
-    address: 'Jalan Melati A7, Bandung',
-    email: 'rinakusuma@saestu.com',
-    phone: '085320202017',
-    accountStatus: 'Aktif',
-    createdAt: '2026-11-30T08:00:00Z'
-  },
-  {
-    id: 2,
-    name: 'Aisyah Huwwaida',
-    nik: '3404072009250002',
-    gender: 'P',
-    birthPlace: 'Yogyakarta',
-    birthDate: '2025-09-20',
-    birthWeight: 2.9,
-    birthHeight: 48.0,
-    parentName: 'Ibu Arinal Khusna',
-    parentType: 'ibu',
-    address: 'Jl. Kenanga No. 12, Sleman',
-    email: 'arinalkhusna@saestu.com',
-    phone: '081234567890',
-    accountStatus: 'Aktif',
-    createdAt: '2026-11-29T08:00:00Z'
-  },
-  {
-    id: 3,
-    name: 'Bima Sakti Nugroho',
-    nik: '3404071002250003',
-    gender: 'L',
-    birthPlace: 'Bantul',
-    birthDate: '2025-02-10',
-    birthWeight: 3.3,
-    birthHeight: 50.0,
-    parentName: 'Bapak Hendra Nugroho',
-    parentType: 'ayah',
-    address: 'Jl. Parangtritis KM 6, Bantul',
-    email: 'hendra.nugroho@saestu.com',
-    phone: '081328001122',
-    accountStatus: 'Aktif',
-    createdAt: '2026-11-28T08:00:00Z'
-  },
-  {
-    id: 4,
-    name: 'Siti Zahra Ramadhani',
-    nik: '3404070507250004',
-    gender: 'P',
-    birthPlace: 'Sleman',
-    birthDate: '2025-07-05',
-    birthWeight: 2.8,
-    birthHeight: 47.5,
-    parentName: 'Ibu Dewi Lestari',
-    parentType: 'ibu',
-    address: 'Jl. Kaliurang KM 8, Sleman',
-    email: 'dewi.lestari@saestu.com',
-    phone: '085712345678',
-    accountStatus: 'Aktif',
-    createdAt: '2026-11-27T08:00:00Z'
-  },
-  {
-    id: 5,
-    name: 'Rayyan Alfarizi',
-    nik: '3404071811250005',
-    gender: 'L',
-    birthPlace: 'Yogyakarta',
-    birthDate: '2025-11-18',
-    birthWeight: 2.7,
-    birthHeight: 46.8,
-    parentName: 'Ibu Fitriani',
-    parentType: 'ibu',
-    address: 'Jl. Magelang No. 45, Yogyakarta',
-    email: 'fitriani@saestu.com',
-    phone: '082198765432',
-    accountStatus: 'Aktif',
-    createdAt: '2026-11-26T08:00:00Z'
-  }
-]
-
-const SEED_MEASUREMENTS = [
-  {
-    id: 101,
-    childId: 1,
-    date: '2026-11-15',
-    ageMonths: 18,
-    weight: 9.8,
-    height: 76.2,
-    headCircumference: 46.5,
-    status: 'baik',
-    method: 'Timbangan IoT & AI Vision',
-    kia: { asiStatus: 'dilanjutkan', mpasiStatus: 'sudah', vitaminAStatus: 'sudah', vitaminADose: 'biru', immunizationStatus: 'lengkap' }
-  },
-  {
-    id: 102,
-    childId: 1,
-    date: '2026-10-15',
-    ageMonths: 17,
-    weight: 9.5,
-    height: 75.1,
-    headCircumference: 46.2,
-    status: 'baik',
-    method: 'Timbangan IoT'
-  },
-  {
-    id: 103,
-    childId: 1,
-    date: '2026-09-15',
-    ageMonths: 16,
-    weight: 9.2,
-    height: 73.9,
-    headCircumference: 45.9,
-    status: 'baik',
-    method: 'Timbangan IoT'
-  },
-  {
-    id: 201,
-    childId: 2,
-    date: '2026-11-14',
-    ageMonths: 14,
-    weight: 9.2,
-    height: 72.2,
-    headCircumference: 45.0,
-    status: 'kurang',
-    method: 'AI Vision',
-    kia: { asiStatus: 'dilanjutkan', mpasiStatus: 'sudah', vitaminAStatus: 'sudah', vitaminADose: 'biru', immunizationStatus: 'lengkap' }
-  },
-  {
-    id: 301,
-    childId: 3,
-    date: '2026-11-12',
-    ageMonths: 21,
-    weight: 10.6,
-    height: 81.0,
-    headCircumference: 47.4,
-    status: 'baik',
-    method: 'Timbangan IoT & AI Vision',
-    kia: { asiStatus: 'berhenti', mpasiStatus: 'sudah', vitaminAStatus: 'sudah', vitaminADose: 'merah', immunizationStatus: 'lengkap' }
-  },
-  {
-    id: 401,
-    childId: 4,
-    date: '2026-11-10',
-    ageMonths: 16,
-    weight: 8.6,
-    height: 72.8,
-    headCircumference: 44.8,
-    status: 'kurang',
-    method: 'AI Vision',
-    kia: { asiStatus: 'dilanjutkan', mpasiStatus: 'sudah', vitaminAStatus: 'belum', vitaminADose: 'biru', immunizationStatus: 'belum' }
-  },
-  {
-    id: 501,
-    childId: 5,
-    date: '2026-11-08',
-    ageMonths: 12,
-    weight: 8.5,
-    height: 69.8,
-    headCircumference: 44.2,
-    status: 'risiko',
-    method: 'AI Vision',
-    kia: { asiStatus: 'dilanjutkan', mpasiStatus: 'sudah', vitaminAStatus: 'sudah', vitaminADose: 'biru', immunizationStatus: 'belum' }
-  }
-]
-
 function readJson(key, fallback) {
   try {
     const raw = localStorage.getItem(key)
@@ -201,12 +28,12 @@ function writeJson(key, value) {
 function ensureInitialized() {
   let children = readJson(CHILDREN_KEY)
   if (!children) {
-    children = SEED_CHILDREN
+    children = []
     writeJson(CHILDREN_KEY, children)
   }
   let measurements = readJson(MEASUREMENTS_KEY)
   if (!measurements) {
-    measurements = SEED_MEASUREMENTS
+    measurements = []
     writeJson(MEASUREMENTS_KEY, measurements)
   }
   return { children, measurements }

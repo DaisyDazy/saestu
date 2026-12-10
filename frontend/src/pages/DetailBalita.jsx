@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate, useLocation, useParams } from 'react-router-dom'
 import styles from './DetailBalita.module.css'
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal'
+import { api } from '../api/client'
 import {
   getChildById,
   getChildren,
@@ -31,6 +32,21 @@ function DetailBalita() {
   const [isEditOpen, setIsEditOpen] = useState(false)
   const [editForm, setEditForm] = useState({})
   const [toastMessage, setToastMessage] = useState(null)
+  const [posyanduInfo, setPosyanduInfo] = useState({
+    posyandu_name: 'Posyandu Melati 04'
+  })
+
+  useEffect(() => {
+    async function fetchPosyanduInfo() {
+      try {
+        const info = await api.getPosyanduInfo()
+        if (info) setPosyanduInfo(info)
+      } catch (err) {
+        console.warn('Failed to fetch posyandu info:', err)
+      }
+    }
+    fetchPosyanduInfo()
+  }, [])
 
   useEffect(() => {
     const byId = id ? getChildById(id) : null
@@ -211,7 +227,7 @@ function DetailBalita() {
             <div className={styles.sectionHeader}>
               <div>
                 <h2 className={styles.sectionTitle}>Riwayat Pengukuran Bulanan</h2>
-                <p className={styles.sectionDesc}>Catatan antropometri resmi Posyandu Melati 04</p>
+                <p className={styles.sectionDesc}>Catatan antropometri resmi {posyanduInfo.posyandu_name}</p>
               </div>
               <button
                 type="button"

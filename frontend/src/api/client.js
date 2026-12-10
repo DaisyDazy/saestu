@@ -69,5 +69,21 @@ export const api = {
       'X-API-Key': apiKey
     },
     body: JSON.stringify(data)
-  })
+  }),
+
+  // Posyandu Info
+  getPosyanduInfo: () => request('/posyandu/info'),
+
+  updatePosyanduInfo: (data) => request('/posyandu/info', {
+    method: 'PUT',
+    body: JSON.stringify(data)
+  }),
+
+  // Monthly Reports
+  getMonthlyReports: (params = {}) => {
+    const query = new URLSearchParams(params).toString()
+    return request(`/reports/monthly${query ? '?' + query : ''}`)
+  },
+
+  getMonthlyReport: (period) => request(`/reports/monthly/${period}`)
 }

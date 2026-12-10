@@ -1,131 +1,73 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { getChildren } from '../utils/saestuStorage'
+import { api } from '../api/client'
 import styles from './Laporan.module.css'
-
-const REPORT_CHILDREN = [
-  {
-    id: 1,
-    name: 'Muhammad Arka Pratama',
-    nik: '3404071505250001',
-    gender: 'L',
-    ageMonths: 14,
-    parentName: 'Ibu Rina Kusuma',
-    weight: 9.8,
-    height: 76.2,
-    status: 'baik'
-  },
-  {
-    id: 2,
-    name: 'Aisyah Huwwaida',
-    nik: '3404072009250002',
-    gender: 'P',
-    ageMonths: 12,
-    parentName: 'Ibu Arinal Khusna',
-    weight: 9.2,
-    height: 72.2,
-    status: 'kurang'
-  },
-  {
-    id: 3,
-    name: 'Bima Sakti Nugroho',
-    nik: '3404071002250003',
-    gender: 'L',
-    ageMonths: 21,
-    parentName: 'Bapak Hendra Nugroho',
-    weight: 10.6,
-    height: 81.0,
-    status: 'baik'
-  },
-  {
-    id: 4,
-    name: 'Siti Zahra Ramadhani',
-    nik: '3404070507250004',
-    gender: 'P',
-    ageMonths: 16,
-    parentName: 'Ibu Dewi Lestari',
-    weight: 8.6,
-    height: 72.8,
-    status: 'kurang'
-  },
-  {
-    id: 5,
-    name: 'Rayyan Alfarizi',
-    nik: '3404071811250005',
-    gender: 'L',
-    ageMonths: 12,
-    parentName: 'Ibu Fitriani',
-    weight: 8.5,
-    height: 69.8,
-    status: 'risiko'
-  }
-]
-
-const MONTHLY_ARCHIVES = [
-  {
-    id: '2026-11',
-    period: 'November 2026',
-    archivedAt: 'Diarsipkan 30 Nov 2026',
-    kader: 'Siti Aminah',
-    coverage: '126 balita • 88.1%',
-    baik: 94,
-    kurang: 21,
-    risiko: 11
-  },
-  {
-    id: '2026-10',
-    period: 'Oktober 2026',
-    archivedAt: 'Diarsipkan 31 Okt 2026',
-    kader: 'Dewi Kartika',
-    coverage: '124 balita • 84.7%',
-    baik: 90,
-    kurang: 22,
-    risiko: 12
-  },
-  {
-    id: '2026-09',
-    period: 'September 2026',
-    archivedAt: 'Diarsipkan 30 Sep 2026',
-    kader: 'Nurhayati',
-    coverage: '123 balita • 82.9%',
-    baik: 88,
-    kurang: 23,
-    risiko: 12
-  },
-  {
-    id: '2026-08',
-    period: 'Agustus 2026',
-    archivedAt: 'Diarsipkan 31 Agu 2026',
-    kader: 'Siti Aminah',
-    coverage: '121 balita • 90.1%',
-    baik: 85,
-    kurang: 24,
-    risiko: 12
-  },
-  {
-    id: '2026-07',
-    period: 'Juli 2026',
-    archivedAt: 'Diarsipkan 31 Jul 2026',
-    kader: 'Dewi Kartika',
-    coverage: '118 balita • 81.4%',
-    baik: 80,
-    kurang: 25,
-    risiko: 13
-  },
-  {
-    id: '2026-06',
-    period: 'Juni 2026',
-    archivedAt: 'Diarsipkan 30 Jun 2026',
-    kader: 'Nurhayati',
-    coverage: '116 balita • 79.3%',
-    baik: 78,
-    kurang: 24,
-    risiko: 14
-  }
-]
 
 function Laporan() {
   const navigate = useNavigate()
   const [activeTab, setActiveTab] = useState('bulan-ini')
+  const [reportChildren, setReportChildren] = useState([])
+  const [monthlyArchives, setMonthlyArchives] = useState([])
+  const [posyanduInfo, setPosyanduInfo] = useState({
+    posyandu_name: 'Posyandu Melati Putih',
+    kader_names: 'Siti Aminah, Dewi Kartika',
+    active_period: 'Desember 2026'
+  })
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        const children = await getChildren()
+        // Take first 5 for report sample
+        const sample = children.slice(0, 5).map(child => ({
+          id: child.id,
+          name: child.name,
+          nik: child.nik,
+          gender: child.gender,
+          ageMonths: child.ageMonths,
+          parentName: child.parentName,
+          weight: child.weight,
+          height: child.height,
+          status: child.status
+        }))
+        setReportChildren(sample)
+        
+        // Fetch posyandu info
+        try {
+          const info = await api.getPosyanduInfo()
+          if (info) setPosyanduInfo(info)
+        } catch (err) {
+          console.warn('Failed to fetch posyandu info, using defaults:', err)
+        }
+
+        // Fetch monthly archives
+        try {
+          const reports = await api.getMonthlyReports()
+          const formatted = reports.map(r => ({
+            id: r.report_period,
+            period: r.period_label,
+            archivedAt: `Diarsipkan ${new Date(r.archived_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}`,
+            kader: r.kader_name,
+            coverage: `${r.measured_children} balita • ${r.coverage_percentage}%`,
+            baik: r.status_baik,
+            kurang: r.status_kurang,
+            risiko: r.status_risiko
+          }))
+          setMonthlyArchives(formatted)
+        } catch (err) {
+          console.warn('Failed to fetch monthly reports:', err)
+        }
+      } catch (error) {
+        console.error('Failed to fetch report data:', error)
+        setReportChildren([])
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchData()
+  }, [])
 
   const handleDownloadPDF = () => {
     window.print()
@@ -135,6 +77,10 @@ function Laporan() {
     baik: { bg: 'var(--color-success-100)', color: 'var(--color-success-700)', text: 'Baik' },
     kurang: { bg: 'var(--color-warning-100)', color: 'var(--color-warning-700)', text: 'Kurang' },
     risiko: { bg: 'var(--color-error-200)', color: 'var(--color-error-700)', text: 'Risiko' }
+  }
+
+  if (loading) {
+    return <div className={styles.container}>Loading...</div>
   }
 
   return (
@@ -161,7 +107,7 @@ function Laporan() {
           </div>
           <div>
             <div className={styles.infoLabel}>Nama Posyandu</div>
-            <div className={styles.infoValue}>Posyandu Melati Putih</div>
+            <div className={styles.infoValue}>{posyanduInfo.posyandu_name}</div>
           </div>
         </div>
         <div className={styles.infoItem}>
@@ -170,7 +116,7 @@ function Laporan() {
           </div>
           <div>
             <div className={styles.infoLabel}>Kader Posyandu</div>
-            <div className={styles.infoValue}>Siti Aminah, Dewi Kartika</div>
+            <div className={styles.infoValue}>{posyanduInfo.kader_names}</div>
           </div>
         </div>
         <div className={styles.infoItem}>
@@ -179,7 +125,7 @@ function Laporan() {
           </div>
           <div>
             <div className={styles.infoLabel}>Periode Aktif</div>
-            <div className={styles.infoValue}>Desember 2026</div>
+            <div className={styles.infoValue}>{posyanduInfo.active_period}</div>
           </div>
         </div>
       </div>
@@ -201,7 +147,7 @@ function Laporan() {
         >
           <Icon name="history" />
           <span>Riwayat Bulan Sebelumnya</span>
-          <span className={styles.tabBadge}>{MONTHLY_ARCHIVES.length}</span>
+          <span className={styles.tabBadge}>{monthlyArchives.length}</span>
         </button>
       </div>
 
@@ -429,7 +375,14 @@ function Laporan() {
                   </tr>
                 </thead>
                 <tbody>
-                  {REPORT_CHILDREN.map((child) => {
+                  {reportChildren.length === 0 ? (
+                    <tr>
+                      <td colSpan="5" style={{ textAlign: 'center', padding: '2rem' }}>
+                        Tidak ada data balita
+                      </td>
+                    </tr>
+                  ) : null}
+                  {reportChildren.map((child) => {
                     const st = statusStyles[child.status]
                     const isMale = child.gender === 'L'
                     return (
@@ -485,7 +438,7 @@ function Laporan() {
                 Klik salah satu bulan untuk membuka pratinjau laporan lengkap dan mengunduh PDF.
               </p>
             </div>
-            <span className={styles.archiveMeta}>Tahun 2026 • {MONTHLY_ARCHIVES.length} Arsip Tersedia</span>
+            <span className={styles.archiveMeta}>Tahun 2026 • {monthlyArchives.length} Arsip Tersedia</span>
           </div>
 
           <div className={styles.tableWrap}>
@@ -500,7 +453,14 @@ function Laporan() {
                 </tr>
               </thead>
               <tbody>
-                {MONTHLY_ARCHIVES.map((item) => (
+                {monthlyArchives.length === 0 ? (
+                  <tr>
+                    <td colSpan="5" style={{ textAlign: 'center', padding: '2rem' }}>
+                      Belum ada arsip laporan bulanan
+                    </td>
+                  </tr>
+                ) : null}
+                {monthlyArchives.map((item) => (
                   <tr key={item.id}>
                     <td>
                       <div className={styles.childName}>{item.period}</div>
