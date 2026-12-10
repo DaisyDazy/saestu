@@ -18,6 +18,7 @@ function resolvePageTitle(pathname) {
 function buildNotifications() {
   const children = getChildren()
   const measurements = getMeasurements()
+  if (!Array.isArray(children)) return []
   const childMap = new Map(children.map(c => [Number(c.id), c]))
   const items = []
 
