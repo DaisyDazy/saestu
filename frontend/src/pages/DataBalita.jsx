@@ -17,6 +17,13 @@ function DataBalita() {
   const [searchParams] = useSearchParams()
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [children, setChildren] = useState([])
+
+  const normalizeChildren = (value) => {
+    if (Array.isArray(value)) return value
+    if (Array.isArray(value?.data)) return value.data
+    if (Array.isArray(value?.children)) return value.children
+    return []
+  }
   const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') || '')
   const [sortOrder, setSortOrder] = useState('terbaru')
   const [statusFilter, setStatusFilter] = useState('semua')
@@ -33,14 +40,15 @@ function DataBalita() {
   useEffect(() => {
     let active = true
     getChildren().then(data => {
-      if (active && Array.isArray(data)) setChildren(data)
+      if (active) setChildren(normalizeChildren(data))
     })
     if (!USE_API) return () => { active = false }
     apiFetch('/api/v1/children')
       .then(res => (res.ok ? res.json() : null))
       .then(data => {
-        if (active && Array.isArray(data) && data.length > 0) {
-          setChildren(mergeApiChildren(data))
+        const list = normalizeChildren(data)
+        if (active && list.length > 0) {
+          setChildren(mergeApiChildren(list))
         }
       })
       .catch(() => {})
@@ -49,7 +57,7 @@ function DataBalita() {
 
   const handleAddChild = (formData) => {
     const saved = addChild(formData)
-    getChildren().then(data => setChildren(Array.isArray(data) ? data : []))
+    getChildren().then(data => setChildren(normalizeChildren(data)))
     setIsModalOpen(false)
     setToastChildName(saved.name)
     setTimeout(() => {
