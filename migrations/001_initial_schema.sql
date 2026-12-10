@@ -106,8 +106,8 @@ SELECT
   c.name,
   c.gender,
   c.birth_date,
-  EXTRACT(YEAR FROM AGE(c.birth_date)) * 12 + 
-    EXTRACT(MONTH FROM AGE(c.birth_date)) AS age_months,
+   (EXTRACT(YEAR FROM AGE(c.birth_date)) * 12 +
+     EXTRACT(MONTH FROM AGE(c.birth_date)))::INTEGER AS age_months,
   c.parent_name,
   c.account_status,
   COUNT(m.id) AS measurement_count,

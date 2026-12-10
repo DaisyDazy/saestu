@@ -1030,9 +1030,18 @@ func (app *App) handleListChildren(w http.ResponseWriter, r *http.Request) {
 		status = "Aktif"
 	}
 
-	query := `SELECT id, nik, name, gender, birth_date, age_months, parent_name, account_status,
-		measurement_count, last_measurement_date, latest_weight_kg, latest_height_cm, latest_status
-		FROM children_summary WHERE account_status = $1 ORDER BY name ASC`
+	// Query tables directly. This avoids production failures when children_summary
+	// view was not recreated after a Supabase migration.
+	query := `SELECT c.id, c.nik, c.name, c.gender, c.birth_date,
+		(EXTRACT(YEAR FROM AGE(c.birth_date)) * 12 + EXTRACT(MONTH FROM AGE(c.birth_date)))::INTEGER,
+		c.parent_name, c.account_status, COUNT(m.id)::INTEGER, MAX(m.measurement_date),
+		(SELECT m2.weight_kg FROM measurements m2 WHERE m2.child_id = c.id ORDER BY m2.measurement_date DESC, m2.created_at DESC LIMIT 1),
+		(SELECT m2.height_cm FROM measurements m2 WHERE m2.child_id = c.id ORDER BY m2.measurement_date DESC, m2.created_at DESC LIMIT 1),
+		(SELECT m2.status FROM measurements m2 WHERE m2.child_id = c.id ORDER BY m2.measurement_date DESC, m2.created_at DESC LIMIT 1)
+		FROM children c LEFT JOIN measurements m ON m.child_id = c.id
+		WHERE c.account_status = $1
+		GROUP BY c.id, c.nik, c.name, c.gender, c.birth_date, c.parent_name, c.account_status
+		ORDER BY c.name ASC`
 
 	rows, err := app.db.Query(query, status)
 	if err != nil {
